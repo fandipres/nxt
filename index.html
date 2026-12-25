@@ -29,7 +29,7 @@
     <div><h1 id="nama"></h1><p id="identitas" class="redup"></p></div>
     <button id="keluar" class="teks">Keluar</button>
   </header>
-  <section id="tab-beranda"><div id="kabarIzin"></div><div id="poin"></div></section>
+  <section id="tab-beranda"><div id="sesi"></div><div id="kabarIzin"></div><div id="poin"></div><button id="cek" class="teks">Cek kuis dan tiket terbaru</button></section>
   <section id="tab-peringkat" hidden></section>
   <section id="tab-nilai" hidden></section>
   <section id="tab-izin" hidden>
@@ -68,7 +68,7 @@
 function tampil(id) { for (const s of ['masuk', 'isi', 'memuat']) $(s).hidden = s !== id; }
 function pesan(t, galat) { $('pesan').textContent = t; $('pesan').className = 'pesan' + (galat ? ' galat' : ''); }
 
-function gambarNilai(daftar) {
+function gambarNilai(daftar, capaian = []) {
   $('tab-nilai').replaceChildren();
   if (!daftar.length) $('tab-nilai').append(el('p', 'Belum ada nilai.', { className: 'kartu' }));
   for (const kelas of new Set(daftar.map((n) => n.kelas))) {
@@ -78,19 +78,99 @@ function gambarNilai(daftar) {
     for (const k of ['Komponen', 'Bobot', 'Nilai']) kepala.append(el('th', k, { scope: 'col' }));
     for (const n of baris) {
       const tr = el('tr');
-      tr.append(el('th', n.komponen, { scope: 'row' }), el('td', angka(n.bobot) + '%'), el('td', n.nilai === null ? 'Belum ada' : angka(n.nilai)));
+      const th = el('th', n.komponen, { scope: 'row' });
+      for (const c of n.cpmk || []) th.append(el('small', c));
+      tr.append(th, el('td', angka(n.bobot) + '%'), el('td', n.nilai === null ? 'Belum ada' : angka(n.nilai)));
       badan.append(tr);
     }
     const thead = el('thead'); thead.append(kepala); tabel.append(thead, badan);
     kartu.append(el('h2', kelas), tabel);
     if (bobot) kartu.append(el('p', 'Rata-rata sementara: ' + angka(ada.reduce((t, n) => t + n.nilai * n.bobot, 0) / bobot) + ', dari komponen yang sudah dinilai.'));
+    const cpmk = capaian.filter((c) => c.kelas === kelas);
+    if (cpmk.length) {
+      kartu.append(el('h2', 'Capaian CPMK'));
+      for (const c of cpmk) {
+        const baris = el('p', c.cpmk, { className: 'capaian' });
+        baris.append(el('b', c.nilai === null ? 'Belum dinilai' : angka(c.nilai)));
+        kartu.append(baris, el('progress', undefined, { max: 100, value: c.nilai || 0, ariaLabel: 'Capaian ' + c.cpmk }));
+      }
+      if (cpmk.some((c) => c.nilai !== null && c.dinilai < c.bobot)) kartu.append(el('p', 'Capaian masih sementara, dari asesmen yang sudah dinilai.', { className: 'redup' }));
+    }
     $('tab-nilai').append(kartu);
   }
 }
+function kartuMisi(p) {
+  if (!p.misi?.length) return [];
+  const kartu = el('div', undefined, { className: 'kartu' }); kartu.append(el('h2', 'Misi'));
+  for (const m of p.misi) {
+    const baris = el('p', m.misi, { className: 'capaian' });
+    baris.append(el('b', m.diklaim ? 'Selesai' : '+' + m.poin));
+    kartu.append(baris, el('progress', undefined, { max: m.target, value: m.kini, ariaLabel: m.misi }), el('p', m.kini + ' dari ' + m.target + (m.sampai ? ', sampai ' + tanggal(m.sampai) : ''), { className: 'redup' }));
+    if (!m.diklaim && m.kini >= m.target) kartu.append(el('button', 'Ambil +' + m.poin + ' poin', { className: 'utama', onclick: async (e) => {
+      const b = e.target; b.disabled = true;
+      const h = await kirim({ aksi: 'klaim', token: localStorage.getItem('nxt_token'), kelas: p.kelas, misi: m.id });
+      if (h.ok || h.kode === 'sesi') return muat();
+      b.disabled = false; b.textContent = h.pesan;
+    } }));
+  }
+  return [kartu];
+}
+function kartuLencana(p) {
+  if (!p.lencana) return [];
+  const kartu = el('div', undefined, { className: 'kartu' }), ul = el('ul', undefined, { className: 'lencana' });
+  for (const l of p.lencana) {
+    const dapat = l.kini >= l.target, li = el('li', undefined, { className: dapat ? 'dapat' : '' });
+    li.append(el('b', l.nama), el('span', l.ket), el('small', dapat ? 'Didapat' : l.kini + ' dari ' + l.target)); ul.append(li);
+  }
+  kartu.append(el('h2', 'Lencana'), ul); return [kartu];
+}
+
+// ---- Kuis dan tiket keluar
+let sesiTampil = '';
+function gambarSesi(daftar) {
+  const isi = JSON.stringify(daftar || []);
+  if (isi === sesiTampil) return; // jawaban yang sedang diketik tidak hilang saat disegarkan
+  sesiTampil = isi;
+  $('sesi').replaceChildren(...(daftar || []).map((s) => {
+    const judul = (s.jenis === 'kuis' ? 'Kuis: ' : 'Tiket keluar: ') + s.judul;
+    if (!s.buka || s.sudah) return el('p', judul + (s.buka ? '. Jawabanmu sudah terkirim.' : '. Benar ' + s.benar + ' dari ' + s.dari + '.'), { className: 'kartu' });
+    const form = el('form', undefined, { className: 'kartu sesi' }), pesan = el('p', '', { className: 'pesan', role: 'status' }), b = el('button', 'Kirim jawaban', { className: 'utama' });
+    form.append(el('h2', judul));
+    if (s.jenis === 'tiket') form.append(el('textarea', undefined, { name: 'isi', maxLength: 500, required: true, ariaLabel: s.judul }));
+    s.soal.forEach((q, i) => {
+      const f = el('fieldset'); f.append(el('legend', (i + 1) + '. ' + q.s));
+      q.p.forEach((teks, n) => { const l = el('label', undefined, { className: 'opsi' }); l.append(el('input', undefined, { type: 'radio', name: 's' + i, value: n, required: true }), teks); f.append(l); });
+      form.append(f);
+    });
+    form.append(pesan, b);
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const d = new FormData(form), jawaban = s.jenis === 'tiket' ? [d.get('isi')] : s.soal.map((q, i) => Number(d.get('s' + i)));
+      b.disabled = true; pesan.className = 'pesan'; pesan.textContent = 'Mengirim...';
+      const h = await kirim({ aksi: 'jawab', token: localStorage.getItem('nxt_token'), id: s.id, jawaban });
+      if (h.kode === 'sesi') return muat();
+      if (!h.ok) { b.disabled = false; pesan.className = 'pesan galat'; pesan.textContent = h.pesan; return; }
+      pesan.textContent = 'Terkirim.'; segarkanSesi(true);
+    };
+    return form;
+  }));
+}
+let sesiDicek = 0;
+async function segarkanSesi(paksa) {
+  const token = localStorage.getItem('nxt_token');
+  if (!token || $('isi').hidden || (!paksa && Date.now() - sesiDicek < 15000)) return;
+  sesiDicek = Date.now(); $('cek').disabled = true;
+  const h = await kirim({ aksi: 'aktivitas', token });
+  $('cek').disabled = false;
+  if (h.ok) gambarSesi(h.sesi);
+}
+$('cek').onclick = () => segarkanSesi(true);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) segarkanSesi(); });
+
 function gambarPoin(daftar) {
   $('poin').replaceChildren(); $('tab-peringkat').replaceChildren();
   for (const p of daftar) {
-    const r = p.peringkat, skor = el('div', undefined, { className: 'skor' }), kiri = el('div', undefined, { className: 'ungu' }), kanan = el('div', undefined, { className: 'oranye' });
+    const r = p.peringkat, skor = el('div', undefined, { className: 'skor' }), kiri = el('div', undefined, { className: 'biru' }), kanan = el('div', undefined, { className: 'langit' });
     kiri.append(el('h2', p.kelas), el('p', angka(p.total), { className: 'besar' }), el('p', 'poin'));
     kanan.append(el('h2', 'Posisi'), el('p', r?.posisi ?? '-', { className: 'besar' }), el('p', r ? 'dari ' + r.dari : ''));
     skor.append(kiri, kanan);
@@ -106,17 +186,27 @@ function gambarPoin(daftar) {
       kartu.append(el('h2', 'Aktivitas terakhir'), senarai(p.riwayat.slice(0, 3)));
       if (p.riwayat.length > 3) { const detail = el('details'); detail.append(el('summary', 'Lihat ' + (p.riwayat.length - 3) + ' lainnya'), senarai(p.riwayat.slice(3))); kartu.append(detail); }
     } else kartu.append(el('p', 'Belum ada poin. Jawab saat namamu terpilih untuk mendapat poin pertamamu.'));
-    $('poin').append(skor, kartu);
+    $('poin').append(skor, kartu, ...kartuMisi(p), ...kartuLencana(p));
 
-    $('tab-peringkat').append(el('h2', '10 besar ' + p.kelas));
-    if (!r?.sepuluh.length) $('tab-peringkat').append(el('p', 'Belum ada yang mendapat poin.', { className: 'kartu' }));
+    const orang = el('div'), tim = el('div', undefined, { hidden: true });
+    if (!r?.sepuluh.length) orang.append(el('p', 'Belum ada yang mendapat poin.', { className: 'kartu' }));
     else {
-      $('tab-peringkat').append(daftarPeringkat(r.sepuluh));
-      if (!r.sepuluh.some((x) => x.saya)) $('tab-peringkat').append(el('p', r.posisi ? 'Posisimu ' + r.posisi + ' dari ' + r.dari + ', dengan ' + angka(p.total) + ' poin.' : 'Kamu belum punya poin di kelas ini.', { className: 'kartu' }));
+      orang.append(daftarPeringkat(r.sepuluh));
+      if (!r.sepuluh.some((x) => x.saya)) orang.append(el('p', r.posisi ? 'Posisimu ' + r.posisi + ' dari ' + r.dari + ', dengan ' + angka(p.total) + ' poin.' : 'Kamu belum punya poin di kelas ini.', { className: 'kartu' }));
     }
+    $('tab-peringkat').append(el('h2', '10 besar ' + p.kelas));
+    if (p.peringkatTim?.length > 1) {
+      tim.append(el('p', 'Rata-rata poin per anggota.', { className: 'redup' }), daftarPeringkat(p.peringkatTim, '(timmu)'));
+      const pilih = el('div', undefined, { className: 'pilihan' });
+      for (const [teks, isi] of [['Mahasiswa', orang], ['Tim', tim]]) {
+        const l = el('label'); l.append(el('input', undefined, { type: 'radio', name: 'peringkat-' + p.kelas, checked: isi === orang, onchange: () => { orang.hidden = isi !== orang; tim.hidden = isi !== tim; } }), el('span', teks)); pilih.append(l);
+      }
+      $('tab-peringkat').append(pilih);
+    }
+    $('tab-peringkat').append(orang, tim);
   }
 }
-const WARNA_STATUS = { Disetujui: 'hijau', Ditolak: 'merah', Menunggu: 'kuning' };
+const WARNA_STATUS = { Disetujui: 'hijau', Ditolak: 'merah', Menunggu: 'krem' };
 let emailIzin = '';
 // mailto tidak bisa melampirkan berkas, jadi mahasiswa melampirkan fotonya sendiri di aplikasi email.
 function tautanEmail(z) {
@@ -179,9 +269,9 @@ async function muat() {
   $('nama').textContent = h.mahasiswa.nama;
   $('identitas').textContent = 'NIM ' + h.mahasiswa.nim;
   gambarPoin(h.poin || []);
-  gambarNilai(h.nilai);
+  gambarNilai(h.nilai, h.capaian);
   emailIzin = h.emailIzin || '';
-  gambarIzin(h.izin);
+  gambarIzin(h.izin); gambarSesi(h.sesi); sesiDicek = Date.now();
   $('izinKelas').replaceChildren(...(h.poin || []).map((p) => el('option', p.kelas)));
   $('tanggal').min = tanggalIso(-7); $('tanggal').max = tanggalIso(60); $('tanggal').value = tanggalIso(0);
   tampil('isi');
@@ -210,7 +300,7 @@ $('lupa').addEventListener('click', () => {
 $('keluar').addEventListener('click', () => {
   kirim({ aksi: 'keluar', token: localStorage.getItem('nxt_token') });
   localStorage.removeItem('nxt_token');
-  $('poin').replaceChildren(); $('kabarIzin').replaceChildren(); $('tab-peringkat').replaceChildren(); $('riwayatIzin').replaceChildren(); $('formIzin').reset(); $('pesanIzin').textContent = ''; $('tab-nilai').replaceChildren(); $('nama').textContent = ''; $('identitas').textContent = '';
+  gambarSesi([]); $('poin').replaceChildren(); $('kabarIzin').replaceChildren(); $('tab-peringkat').replaceChildren(); $('riwayatIzin').replaceChildren(); $('formIzin').reset(); $('pesanIzin').textContent = ''; $('tab-nilai').replaceChildren(); $('nama').textContent = ''; $('identitas').textContent = '';
   tampil('masuk');
 });
 muat();

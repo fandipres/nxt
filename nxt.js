@@ -21,12 +21,12 @@ function el(nama, teks, atribut) { const e = document.createElement(nama); if (t
 const angka = (n) => n.toLocaleString('id-ID', { maximumFractionDigits: 2 });
 const tanggal = (t) => new Date(t).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
 // daftar: [{ posisi, nama, poin, saya }], sudah urut.
-function daftarPeringkat(daftar) {
+function daftarPeringkat(daftar, saya = '(kamu)') {
   const ol = el('ol', undefined, { className: 'peringkat' });
   ol.append(...daftar.map((r, i) => {
     const li = el('li', undefined, { className: (i < 3 ? 'p' + (i + 1) : '') + (r.saya ? ' saya' : '') }), nama = el('span', r.nama);
     li.style.setProperty('--i', i);
-    if (r.saya) nama.append(' ', el('small', '(kamu)'));
+    if (r.saya) nama.append(' ', el('small', saya));
     li.append(el('span', r.posisi), nama, el('span', angka(r.poin)));
     return li;
   }));

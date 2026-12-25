@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nxt. Kelola</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="../nxt.css">
+</head>
+<body>
+<main id="masuk" class="gerbang" hidden>
+  <div><p class="logo">Nxt<span>.</span></p><p class="slogan">Kelola</p></div>
+  <form id="form" class="kartu">
+    <h1>Halaman kelola</h1>
+    <p>Berisi nilai dan alasan izin. Jangan dibuka saat proyektor menyala.</p>
+    <input type="text" autocomplete="username" value="dosen" hidden>
+    <label for="sandi">Kata sandi dosen</label>
+    <input id="sandi" type="password" autocomplete="current-password" required>
+    <p id="pesan" class="pesan galat" role="status"></p>
+    <button class="utama">Masuk</button>
+    <p class="tautan"><a href="./">Halaman kelas</a></p>
+  </form>
+</main>
+<main id="isi" class="dosen" hidden>
+  <div class="atas">
+    <p class="logo">Nxt<span>.</span></p>
+    <select id="kelas" aria-label="Kelas"></select>
+    <a data-menu href="#/izin">Izin</a>
+    <a data-menu href="#/nilai">Nilai</a>
+    <a data-menu href="#/tim">Tim</a>
+    <a data-menu href="#/rekap">Rekap</a>
+    <a id="lembar" class="jauh" target="_blank" rel="noopener noreferrer">Buka spreadsheet</a>
+    <button id="keluar">Keluar</button>
+  </div>
+  <p id="status" role="status"></p>
+  <div class="bungkus">
+    <section id="izin"><h2 class="judul">Izin</h2><div id="daftarIzin"></div></section>
+    <section id="isian" hidden>
+      <div class="kepala-pertemuan"><h2 id="judulIsian" class="judul"></h2><select id="komponen" aria-label="Asesmen"></select></div>
+      <p id="ketIsian" class="redup"></p>
+      <form id="formIsian" class="kartu"><div id="barisIsian"></div><button class="utama">Simpan</button></form>
+    </section>
+    <section id="rekap" hidden>
+      <div class="kepala-pertemuan"><h2 class="judul">Rekap</h2><div class="deret"><button id="buatRekap" class="utama">Buat rekap</button><button id="unduh" class="utama" hidden>Unduh CSV</button></div></div>
+      <p id="ketRekap">Rekap memuat nilai, poin, peringkat, bonus, dan capaian CPMK semua kelas. Sheet REKAP ikut ditulis ulang.</p>
+      <div id="tabelRekap" class="gulir"></div>
+    </section>
+  </div>
+</main>
+<p id="memuat" class="redup" role="status" style="padding:48px 20px">Memuat...</p>
+<script src="../nxt.js"></script>
+<script src="kelola.js"></script>
+</body>
+</html>
