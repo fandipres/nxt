@@ -6,13 +6,51 @@
 <title>Nxt. Your turn.</title>
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png">
+<meta name="theme-color" content="#244092">
+<meta name="description" content="Acak nama yang adil, battle, kuis, dan peringkat untuk kelas.">
+<meta property="og:title" content="Nxt. Your turn.">
+<meta property="og:description" content="Acak nama yang adil, battle, kuis, dan peringkat untuk kelas.">
+<meta property="og:image" content="https://nxt.fandipres.my.id/og-image-1200x630.png">
 <link rel="stylesheet" href="nxt.css">
 </head>
 <body>
-<main id="masuk" class="gerbang" hidden>
-  <div><p class="logo">Nxt<span>.</span></p><p class="slogan" lang="en">Your turn.</p></div>
+<main id="masuk" class="depan" hidden>
+  <header class="atas">
+    <p class="logo">Nxt<span>.</span></p>
+    <a href="#fitur" class="jauh">Fitur</a>
+    <a href="#login">Masuk</a>
+  </header>
+  <div class="arena miring">
+    <div class="sisi biru">
+      <h1>Semua dapat giliran.</h1>
+      <p>Nxt. memilih nama dengan adil, mencatat poin, dan menampilkan peringkat kelas di proyektor dan HP.</p>
+      <a class="tombol" href="#login">Masuk</a>
+    </div>
+    <div class="sisi langit">
+      <p id="demoSlogan" class="slogan" lang="en">Nxt.</p>
+      <p id="demoNama" class="raksasa" aria-live="polite">Siapa berikutnya?</p>
+      <button id="demo" type="button">Coba acak</button>
+      <p id="demoKet">Dengan 8 nama contoh.</p>
+    </div>
+  </div>
+  <section id="fitur" class="fitur">
+    <h2>Yang terjadi di kelas</h2>
+    <ul>
+      <li><h3>Acak nama yang adil</h3><p>Semua yang hadir maju sekali dulu sebelum ada yang terpilih lagi.</p></li>
+      <li><h3>Battle</h3><p>Satu lawan satu atau antar tim, dengan skor langsung di proyektor.</p></li>
+      <li><h3>Kuis dan tiket keluar</h3><p>Dijawab dari HP. Hasilnya tampil begitu dosen menutupnya.</p></li>
+      <li><h3>Peringkat</h3><p>Setiap poin dari kelas langsung masuk peringkat mahasiswa dan tim.</p></li>
+      <li><h3>Misi dan lencana</h3><p>Target kecil yang bisa dikejar sepanjang semester.</p></li>
+      <li><h3>Nilai pribadi</h3><p>Nilai, prediksi nilai akhir, dan capaian CPMK hanya terlihat oleh pemiliknya.</p></li>
+    </ul>
+  </section>
+  <section id="login" class="gerbang">
+  <div><p class="logo" aria-hidden="true">Nxt<span>.</span></p><p class="slogan" lang="en">Your turn.</p></div>
   <form id="form" class="kartu">
-    <h1>Masuk</h1>
+    <h2>Masuk</h2>
     <label for="nim">NIM</label>
     <input id="nim" inputmode="numeric" pattern="[0-9]{4,20}" title="NIM berupa angka" autocomplete="username" required>
     <label for="pin">PIN 6 angka</label>
@@ -21,6 +59,8 @@
     <button class="utama">Masuk</button>
     <button type="button" id="lupa" class="teks">Lupa PIN</button>
   </form>
+  </section>
+  <footer class="kaki-depan"><p>Dibuat oleh <a href="https://fandipres.my.id">Fandi Presly Simamora</a></p><a href="dosen/">Masuk sebagai dosen</a></footer>
 </main>
 
 <main id="isi" class="mahasiswa" hidden>
@@ -29,7 +69,20 @@
     <div><h1 id="nama"></h1><p id="identitas" class="redup"></p></div>
     <button id="keluar" class="teks">Keluar</button>
   </header>
-  <section id="tab-beranda"><div id="sesi"></div><div id="kabarIzin"></div><div id="poin"></div><button id="cek" class="teks">Cek kuis dan tiket terbaru</button></section>
+  <section id="tab-beranda"><div id="sesi"></div><div id="kabarIzin"></div><div id="poin"></div><button id="cek" class="teks">Cek absen, kuis, dan tiket terbaru</button>
+    <details class="kartu">
+      <summary>Tanya tanpa nama</summary>
+      <form id="formTanya">
+        <p class="redup">Namamu tidak disimpan. Dosen memilih pertanyaan mana yang dibahas di kelas.</p>
+        <label for="tanyaKelas">Kelas</label>
+        <select id="tanyaKelas"></select>
+        <label for="tanyaIsi">Pertanyaan</label>
+        <textarea id="tanyaIsi" maxlength="300" required></textarea>
+        <p id="pesanTanya" class="pesan" role="status"></p>
+        <button class="utama">Kirim pertanyaan</button>
+      </form>
+    </details>
+  </section>
   <section id="tab-peringkat" hidden></section>
   <section id="tab-nilai" hidden></section>
   <section id="tab-izin" hidden>
@@ -64,16 +117,61 @@
 <main id="memuat"><p class="redup" role="status">Memuat...</p></main>
 <noscript>Aktifkan JavaScript untuk memakai Nxt.</noscript>
 <script src="nxt.js"></script>
+<script src="prediksi.js"></script>
 <script>
+history.scrollRestoration = 'manual'; // isi halaman berganti setelah dimuat, jadi posisi lama tidak berlaku
 function tampil(id) { for (const s of ['masuk', 'isi', 'memuat']) $(s).hidden = s !== id; }
 function pesan(t, galat) { $('pesan').textContent = t; $('pesan').className = 'pesan' + (galat ? ' galat' : ''); }
 
-function gambarNilai(daftar, capaian = []) {
+// Kartu prediksi: rentang nilai akhir, dan geseran untuk mencoba nilai asesmen yang tersisa.
+function kartuPrediksi(baris, bonus) {
+  const p = prediksi(baris, bonus), kartu = el('div', undefined, { className: 'kartu' });
+  kartu.append(el('h2', p && !p.sisa ? 'Nilai akhir' : 'Prediksi nilai akhir'), el('p', labelKelas(baris[0].kelas), { className: 'redup' }));
+  if (!p) { kartu.append(el('p', 'Muncul setelah ada asesmen yang dinilai.')); return kartu; }
+  const besar = el('p', angka(p.kira), { className: 'besar', ariaLive: 'polite' }), ket = el('p');
+  kartu.append(besar);
+  const catatan = bonus ? ' Sudah termasuk bonus poin +' + angka(bonus) + '.' : '';
+  if (!p.sisa) { kartu.append(el('p', 'Semua asesmen sudah dinilai.' + catatan + ' Nilai resmi tetap yang diumumkan dosen.')); return kartu; }
+  const ada = baris.filter((n) => n.nilai !== null), rata = Math.round(ada.reduce((t, n) => t + n.nilai * n.bobot, 0) / ada.reduce((t, n) => t + n.bobot, 0));
+  const geser = el('input', undefined, { type: 'range', min: 0, max: 100, value: rata, id: 'andai-' + baris[0].kelas }), label = el('label', undefined, { htmlFor: geser.id });
+  const tulis = () => { label.textContent = 'Kalau asesmen yang tersisa rata-rata ' + geser.value; besar.textContent = angka(prediksi(baris, bonus, Number(geser.value)).kira); };
+  geser.oninput = tulis; tulis();
+  ket.textContent = 'Paling rendah ' + angka(p.rendah) + ', paling tinggi ' + angka(p.tinggi) + '. Yang belum dinilai: ' + baris.filter((n) => n.nilai === null).map((n) => n.komponen + ' ' + angka(n.bobot) + '%').join(', ') + '.' + catatan;
+  kartu.append(label, geser, ket, el('p', 'Ini perkiraan, bukan nilai resmi.', { className: 'redup' }));
+  return kartu;
+}
+
+// ---- Sub-CPMK dan pengajuan perbaikan
+function barisSub(s, batas, maks) {
+  const kotak = el('li', undefined, { className: 'sub' }), p = s.perbaikan, baris = el('p', s.sub, { className: 'capaian' });
+  baris.append(el('b', s.nilai === null ? 'Belum dinilai' : angka(s.nilai))); kotak.append(baris);
+  if (p) {
+    const teks = { Menunggu: 'Pengajuanmu tercatat. Kirim juga lewat Outlook, lalu tunggu jawaban dosen.', Disetujui: 'Perbaikan disetujui. ' + p.tindak, Ditolak: 'Pengajuan perbaikan ditolak.' + (p.tindak ? ' ' + p.tindak : ''), Selesai: 'Perbaikan selesai dengan nilai ' + angka(p.hasil ?? 0) + (p.hasil > maks ? ', dicatat ' + angka(maks) + ' (nilai tertinggi untuk perbaikan)' : '') + '.' };
+    kotak.append(el('p', teks[p.status] || p.status, { className: 'catatan' }));
+    if (p.status === 'Menunggu') kotak.append(tautanOutlook('Kirim permintaan lewat Outlook', '[Nxt.] Perbaikan ' + s.sub + ', ' + s.kelas + ', ' + $('nama').textContent, ['Yth. Bapak/Ibu Dosen,', '', 'Saya mengajukan perbaikan nilai berikut.', '', 'Nama: ' + $('nama').textContent, $('identitas').textContent.replace('NIM ', 'NIM: '), 'Kelas: ' + labelKelas(s.kelas), 'CPMK: ' + s.cpmk + ', ' + s.sub, 'Nilai sekarang: ' + angka(s.nilai), 'Yang belum saya kuasai: ' + p.alasan, '', 'Terima kasih.']));
+  } else if (s.nilai !== null && !s.lengkap && s.nilai < batas) kotak.append(el('p', 'Masih sementara. Perbaikan bisa diajukan setelah semua asesmennya dinilai.', { className: 'redup' }));
+  if (!s.boleh) return kotak;
+  const detail = el('details'), form = el('form'), isi = el('textarea', undefined, { maxLength: 300, required: true, id: 'perbaikan-' + s.kelas + s.cpmk + s.sub }), pesan = el('p', '', { className: 'pesan', role: 'status' }), b = el('button', 'Kirim pengajuan', { className: 'utama' });
+  const id = crypto.randomUUID();
+  form.append(el('label', 'Bagian yang belum kamu kuasai', { htmlFor: isi.id }), isi, pesan, b);
+  form.onsubmit = async (e) => {
+    e.preventDefault(); b.disabled = true; pesan.className = 'pesan'; pesan.textContent = 'Mengirim...';
+    const h = await kirim({ aksi: 'perbaikan', token: localStorage.getItem('nxt_token'), id, kelas: s.kelas, cpmk: s.cpmk, sub: s.sub, alasan: isi.value });
+    if (h.kode === 'sesi') return muat();
+    if (!h.ok) { b.disabled = false; pesan.className = 'pesan galat'; pesan.textContent = h.pesan; return; }
+    dataNilai.sub = h.sub; gambarNilai();
+  };
+  detail.append(el('summary', 'Ajukan perbaikan'), form); kotak.append(detail);
+  return kotak;
+}
+
+let dataNilai = { nilai: [] };
+function gambarNilai() {
+  const { nilai: daftar, capaian = [], sub = [], batas, maks, penilaian = [], poin = [] } = dataNilai;
   $('tab-nilai').replaceChildren();
   if (!daftar.length) $('tab-nilai').append(el('p', 'Belum ada nilai.', { className: 'kartu' }));
   for (const kelas of new Set(daftar.map((n) => n.kelas))) {
-    const baris = daftar.filter((n) => n.kelas === kelas), ada = baris.filter((n) => n.nilai !== null);
-    const bobot = ada.reduce((t, n) => t + n.bobot, 0);
+    const baris = daftar.filter((n) => n.kelas === kelas);
     const kartu = el('div', undefined, { className: 'kartu' }), tabel = el('table'), kepala = el('tr'), badan = el('tbody');
     for (const k of ['Komponen', 'Bobot', 'Nilai']) kepala.append(el('th', k, { scope: 'col' }));
     for (const n of baris) {
@@ -84,8 +182,7 @@ function gambarNilai(daftar, capaian = []) {
       badan.append(tr);
     }
     const thead = el('thead'); thead.append(kepala); tabel.append(thead, badan);
-    kartu.append(el('h2', kelas), tabel);
-    if (bobot) kartu.append(el('p', 'Rata-rata sementara: ' + angka(ada.reduce((t, n) => t + n.nilai * n.bobot, 0) / bobot) + ', dari komponen yang sudah dinilai.'));
+    kartu.append(el('h2', labelKelas(kelas)), tabel);
     const cpmk = capaian.filter((c) => c.kelas === kelas);
     if (cpmk.length) {
       kartu.append(el('h2', 'Capaian CPMK'));
@@ -96,6 +193,17 @@ function gambarNilai(daftar, capaian = []) {
       }
       if (cpmk.some((c) => c.nilai !== null && c.dinilai < c.bobot)) kartu.append(el('p', 'Capaian masih sementara, dari asesmen yang sudah dinilai.', { className: 'redup' }));
     }
+    const milikSub = sub.filter((s) => s.kelas === kelas);
+    if (milikSub.length) {
+      const ul = el('ul'); ul.append(...milikSub.map((s) => barisSub(s, batas, maks)));
+      kartu.append(el('h2', 'Sub-CPMK'), el('p', 'Batas lulus ' + angka(batas) + '. Yang di bawahnya bisa kamu ajukan perbaikannya. Nilai setelah perbaikan paling tinggi ' + angka(maks) + '.', { className: 'redup' }), ul);
+    }
+    $('tab-nilai').append(kartuPrediksi(baris, poin.find((p) => p.kelas === kelas)?.bonus || 0), kartu);
+  }
+  for (const p of penilaian) {
+    const kartu = el('div', undefined, { className: 'kartu' }); kartu.append(el('h2', 'Penilaian teman: ' + p.judul), el('p', tanggal(p.waktu) + ', ' + p.kelas + ', ' + p.orang + ' penilai.', { className: 'redup' }));
+    if (!p.rata) kartu.append(el('p', 'Penilainya terlalu sedikit, jadi rata-ratanya tidak ditampilkan.'));
+    for (const r of p.rata || []) { const x = el('p', r.aspek, { className: 'capaian' }); x.append(el('b', angka(r.nilai) + ' dari 5')); kartu.append(x, el('progress', undefined, { max: 5, value: r.nilai, ariaLabel: r.aspek })); }
     $('tab-nilai').append(kartu);
   }
 }
@@ -125,18 +233,26 @@ function kartuLencana(p) {
   kartu.append(el('h2', 'Lencana'), ul); return [kartu];
 }
 
-// ---- Kuis dan tiket keluar
+// ---- Absen, kuis, tiket keluar, dan penilaian presentasi
+const NAMA_SESI = { kuis: 'Kuis: ', tiket: 'Tiket keluar: ', teman: 'Nilai presentasi: ', absen: '' };
 let sesiTampil = '';
 function gambarSesi(daftar) {
   const isi = JSON.stringify(daftar || []);
   if (isi === sesiTampil) return; // jawaban yang sedang diketik tidak hilang saat disegarkan
   sesiTampil = isi;
   $('sesi').replaceChildren(...(daftar || []).map((s) => {
-    const judul = (s.jenis === 'kuis' ? 'Kuis: ' : 'Tiket keluar: ') + s.judul;
-    if (!s.buka || s.sudah) return el('p', judul + (s.buka ? '. Jawabanmu sudah terkirim.' : '. Benar ' + s.benar + ' dari ' + s.dari + '.'), { className: 'kartu' });
+    const judul = (NAMA_SESI[s.jenis] ?? '') + s.judul;
+    if (!s.buka || s.sudah) return el('p', judul + (s.buka ? (s.jenis === 'absen' ? '. Kehadiranmu sudah tercatat.' : '. Jawabanmu sudah terkirim.') : '. Benar ' + s.benar + ' dari ' + s.dari + '.'), { className: 'kartu' });
     const form = el('form', undefined, { className: 'kartu sesi' }), pesan = el('p', '', { className: 'pesan', role: 'status' }), b = el('button', 'Kirim jawaban', { className: 'utama' });
     form.append(el('h2', judul));
     if (s.jenis === 'tiket') form.append(el('textarea', undefined, { name: 'isi', maxLength: 500, required: true, ariaLabel: s.judul }));
+    if (s.jenis === 'absen') form.append(el('label', 'Kode 4 angka di layar kelas', { htmlFor: 'kode' + s.id }), el('input', undefined, { id: 'kode' + s.id, name: 'isi', inputMode: 'numeric', pattern: '[0-9]{4}', title: 'Kode terdiri dari 4 angka', maxLength: 4, autocomplete: 'off', required: true }));
+    (s.aspek || []).forEach((a, i) => {
+      const f = el('fieldset'), pilih = el('div', undefined, { className: 'pilihan' }); f.append(el('legend', a + ' (5 paling baik)'), pilih);
+      for (let n = 1; n <= 5; n++) { const l = el('label'); l.append(el('input', undefined, { type: 'radio', name: 's' + i, value: n, required: true }), el('span', n)); pilih.append(l); }
+      form.append(f);
+    });
+    if (s.aspek) form.append(el('label', 'Komentar untuk dosen (boleh kosong)', { htmlFor: 'komentar' + s.id }), el('textarea', undefined, { id: 'komentar' + s.id, name: 'isi', maxLength: 300 }));
     s.soal.forEach((q, i) => {
       const f = el('fieldset'); f.append(el('legend', (i + 1) + '. ' + q.s));
       q.p.forEach((teks, n) => { const l = el('label', undefined, { className: 'opsi' }); l.append(el('input', undefined, { type: 'radio', name: 's' + i, value: n, required: true }), teks); f.append(l); });
@@ -145,7 +261,7 @@ function gambarSesi(daftar) {
     form.append(pesan, b);
     form.onsubmit = async (e) => {
       e.preventDefault();
-      const d = new FormData(form), jawaban = s.jenis === 'tiket' ? [d.get('isi')] : s.soal.map((q, i) => Number(d.get('s' + i)));
+      const d = new FormData(form), jawaban = s.aspek ? [...s.aspek.map((a, i) => Number(d.get('s' + i))), d.get('isi')] : s.jenis === 'tiket' || s.jenis === 'absen' ? [d.get('isi')] : s.soal.map((q, i) => Number(d.get('s' + i)));
       b.disabled = true; pesan.className = 'pesan'; pesan.textContent = 'Mengirim...';
       const h = await kirim({ aksi: 'jawab', token: localStorage.getItem('nxt_token'), id: s.id, jawaban });
       if (h.kode === 'sesi') return muat();
@@ -159,19 +275,20 @@ let sesiDicek = 0;
 async function segarkanSesi(paksa) {
   const token = localStorage.getItem('nxt_token');
   if (!token || $('isi').hidden || (!paksa && Date.now() - sesiDicek < 15000)) return;
-  sesiDicek = Date.now(); $('cek').disabled = true;
+  sesiDicek = Date.now(); $('cek').disabled = !!paksa;
   const h = await kirim({ aksi: 'aktivitas', token });
   $('cek').disabled = false;
   if (h.ok) gambarSesi(h.sesi);
 }
 $('cek').onclick = () => segarkanSesi(true);
+setInterval(() => { if (!document.hidden) segarkanSesi(); }, 45000); // kuis baru muncul sendiri; dibuat jarang karena Apps Script membatasi permintaan bersamaan
 document.addEventListener('visibilitychange', () => { if (!document.hidden) segarkanSesi(); });
 
 function gambarPoin(daftar) {
   $('poin').replaceChildren(); $('tab-peringkat').replaceChildren();
   for (const p of daftar) {
     const r = p.peringkat, skor = el('div', undefined, { className: 'skor' }), kiri = el('div', undefined, { className: 'biru' }), kanan = el('div', undefined, { className: 'langit' });
-    kiri.append(el('h2', p.kelas), el('p', angka(p.total), { className: 'besar' }), el('p', 'poin'));
+    kiri.append(el('h2', labelKelas(p.kelas)), el('p', angka(p.total), { className: 'besar' }), el('p', 'poin'));
     kanan.append(el('h2', 'Posisi'), el('p', r?.posisi ?? '-', { className: 'besar' }), el('p', r ? 'dari ' + r.dari : ''));
     skor.append(kiri, kanan);
     const kartu = el('div', undefined, { className: 'kartu' });
@@ -194,7 +311,7 @@ function gambarPoin(daftar) {
       orang.append(daftarPeringkat(r.sepuluh));
       if (!r.sepuluh.some((x) => x.saya)) orang.append(el('p', r.posisi ? 'Posisimu ' + r.posisi + ' dari ' + r.dari + ', dengan ' + angka(p.total) + ' poin.' : 'Kamu belum punya poin di kelas ini.', { className: 'kartu' }));
     }
-    $('tab-peringkat').append(el('h2', '10 besar ' + p.kelas));
+    $('tab-peringkat').append(el('h2', '10 besar ' + labelKelas(p.kelas)));
     if (p.peringkatTim?.length > 1) {
       tim.append(el('p', 'Rata-rata poin per anggota.', { className: 'redup' }), daftarPeringkat(p.peringkatTim, '(timmu)'));
       const pilih = el('div', undefined, { className: 'pilihan' });
@@ -208,12 +325,22 @@ function gambarPoin(daftar) {
 }
 const WARNA_STATUS = { Disetujui: 'hijau', Ditolak: 'merah', Menunggu: 'krem' };
 let emailIzin = '';
-// mailto tidak bisa melampirkan berkas, jadi mahasiswa melampirkan fotonya sendiri di aplikasi email.
+// Membuka Outlook web untuk akun kampus, bukan aplikasi email bawaan HP yang bisa memakai akun pribadi.
+// Alamat pengirim tetap tidak bisa dipaksa dari halaman web, jadi dosen menyaringnya dengan aturan di Outlook.
+let emailSaya = '';
+function tautanOutlook(teks, subjek, isi) {
+  const kotak = el('div', undefined, { className: 'outlook' }), salin = el('button', 'Salin isi email', { type: 'button', className: 'teks' });
+  const baris = [...isi, '', 'Email kampus: ' + emailSaya].join('\n');
+  salin.onclick = async () => { try { await navigator.clipboard.writeText('Kepada: ' + emailIzin + '\nSubjek: ' + subjek + '\n\n' + baris); salin.textContent = 'Tersalin'; } catch { salin.textContent = 'Tidak bisa menyalin di browser ini'; } };
+  kotak.append(el('a', teks, { target: '_blank', rel: 'noopener noreferrer', href: 'https://outlook.office.com/mail/deeplink/compose?to=' + encodeURIComponent(emailIzin) + '&subject=' + encodeURIComponent(subjek) + '&body=' + encodeURIComponent(baris) }), salin,
+    el('p', emailSaya ? 'Kirim dari ' + emailSaya + '. Email dari alamat lain tidak diproses.' : 'Email kampusmu belum terdaftar dengan benar. Hubungi dosen.', { className: 'redup' }));
+  return kotak;
+}
 function tautanEmail(z) {
   const hari = new Date(z.tanggal).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }), siapa = $('nama').textContent, nim = $('identitas').textContent;
   const subjek = '[Nxt.] Surat ' + z.jenis.toLowerCase() + ', ' + z.kelas + ', ' + siapa + ', ' + z.tanggal;
-  const isi = ['Yth. Bapak/Ibu Dosen,', '', 'Saya mengirim foto surat untuk pengajuan izin berikut.', '', 'Nama: ' + siapa, nim.replace('NIM ', 'NIM: '), 'Kelas: ' + z.kelas, 'Tanggal: ' + hari, 'Jenis: ' + z.jenis, '', '(Lampirkan foto surat sebelum mengirim, lalu hapus baris ini.)', '', 'Terima kasih.'].join('\r\n');
-  return el('a', 'Kirim foto surat', { href: 'mailto:' + emailIzin + '?subject=' + encodeURIComponent(subjek) + '&body=' + encodeURIComponent(isi) });
+  const isi = ['Yth. Bapak/Ibu Dosen,', '', 'Saya mengirim foto surat untuk pengajuan izin berikut.', '', 'Nama: ' + siapa, nim.replace('NIM ', 'NIM: '), 'Kelas: ' + labelKelas(z.kelas), 'Tanggal: ' + hari, 'Jenis: ' + z.jenis, '', '(Lampirkan foto surat sebelum mengirim, lalu hapus baris ini.)', '', 'Terima kasih.'];
+  return tautanOutlook('Kirim foto surat lewat Outlook', subjek, isi);
 }
 function gambarIzin(daftar) {
   $('izinTutup').hidden = !!daftar; $('formIzin').hidden = !daftar; $('riwayatIzin').hidden = !daftar?.length;
@@ -229,7 +356,7 @@ function gambarIzin(daftar) {
     const a = el('a', 'Izin ' + tanggal(z.tanggal) + ', ' + z.kelas, { href: '#izin', className: 'kartu kabar' });
     a.append(el('b', z.status, { className: 'status ' + (WARNA_STATUS[z.status] || '') })); return a;
   }));
-  $('riwayatIzin').replaceChildren(el('h2', 'Pengajuanmu'), el('p', emailIzin && 'Kirim foto surat ke ' + emailIzin + '. Lewat tautan di bawah, subjek dan isi emailnya sudah terisi.', { className: 'redup' }), ul);
+  $('riwayatIzin').replaceChildren(el('h2', 'Pengajuanmu'), el('p', emailIzin && 'Kirim foto surat ke ' + emailIzin + ' lewat Outlook kampus.', { className: 'redup' }), ul);
 }
 function bukaTab() {
   const nama = ['beranda', 'peringkat', 'nilai', 'izin'].find((n) => '#' + n === location.hash) || 'beranda';
@@ -238,7 +365,7 @@ function bukaTab() {
     $('tab-' + a.hash.slice(1)).hidden = !ini;
     if (ini) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   }
-  scrollTo(0, 0);
+  if (!$('isi').hidden) scrollTo(0, 0); // di halaman depan, #fitur dan #login digulir oleh browser
 }
 addEventListener('hashchange', bukaTab); bukaTab();
 
@@ -253,28 +380,39 @@ $('formIzin').onsubmit = async (e) => {
     if (h.kode === 'sesi') return muat();
     if (!h.ok) return lapor(h.pesan, true);
     idIzin = crypto.randomUUID(); $('alasan').value = '';
-    lapor('Terkirim. Kalau punya surat, kirim fotonya lewat email di bawah.'); gambarIzin(h.izin);
+    lapor('Tercatat. Lanjutkan dengan mengirim foto suratnya lewat Outlook di bawah.'); gambarIzin(h.izin);
   } finally { b.disabled = false; }
+};
+let idTanya = crypto.randomUUID();
+$('formTanya').onsubmit = async (e) => {
+  e.preventDefault();
+  const b = $('formTanya').querySelector('button'); b.disabled = true; $('pesanTanya').className = 'pesan'; $('pesanTanya').textContent = 'Mengirim...';
+  const h = await kirim({ aksi: 'tanya', token: localStorage.getItem('nxt_token'), id: idTanya, kelas: $('tanyaKelas').value, isi: $('tanyaIsi').value });
+  b.disabled = false;
+  if (h.kode === 'sesi') return muat();
+  $('pesanTanya').textContent = h.ok ? 'Terkirim tanpa namamu.' : h.pesan; $('pesanTanya').className = 'pesan' + (h.ok ? '' : ' galat');
+  if (h.ok) { idTanya = crypto.randomUUID(); $('tanyaIsi').value = ''; }
 };
 async function muat() {
   const token = localStorage.getItem('nxt_token');
-  if (!token) return tampil('masuk');
+  if (!token) { tampil('masuk'); if (location.hash === '#login') $('login').scrollIntoView({ behavior: 'instant' }); return; }
   tampil('memuat');
   const h = await kirim({ aksi: 'data', token });
   if (!h.ok) {
     if (h.kode === 'sesi') localStorage.removeItem('nxt_token');
-    pesan(h.pesan, true);
-    return tampil('masuk');
+    pesan(h.pesan, true); tampil('masuk');
+    return $('login').scrollIntoView({ behavior: 'instant' }); // pesannya ada di dekat formulir
   }
   $('nama').textContent = h.mahasiswa.nama;
   $('identitas').textContent = 'NIM ' + h.mahasiswa.nim;
+  matkul = h.matkul || {};
   gambarPoin(h.poin || []);
-  gambarNilai(h.nilai, h.capaian);
-  emailIzin = h.emailIzin || '';
+  emailIzin = h.emailIzin || ''; emailSaya = h.mahasiswa.email || '';
+  dataNilai = h; gambarNilai();
   gambarIzin(h.izin); gambarSesi(h.sesi); sesiDicek = Date.now();
-  $('izinKelas').replaceChildren(...(h.poin || []).map((p) => el('option', p.kelas)));
+  for (const x of ['izinKelas', 'tanyaKelas']) $(x).replaceChildren(...(h.poin || []).map((p) => el('option', labelKelas(p.kelas), { value: p.kelas })));
   $('tanggal').min = tanggalIso(-7); $('tanggal').max = tanggalIso(60); $('tanggal').value = tanggalIso(0);
-  tampil('isi');
+  tampil('isi'); scrollTo(0, 0);
 }
 async function sibuk(fn) {
   const t = document.querySelectorAll('#form button');
@@ -300,9 +438,23 @@ $('lupa').addEventListener('click', () => {
 $('keluar').addEventListener('click', () => {
   kirim({ aksi: 'keluar', token: localStorage.getItem('nxt_token') });
   localStorage.removeItem('nxt_token');
-  gambarSesi([]); $('poin').replaceChildren(); $('kabarIzin').replaceChildren(); $('tab-peringkat').replaceChildren(); $('riwayatIzin').replaceChildren(); $('formIzin').reset(); $('pesanIzin').textContent = ''; $('tab-nilai').replaceChildren(); $('nama').textContent = ''; $('identitas').textContent = '';
-  tampil('masuk');
+  gambarSesi([]); $('poin').replaceChildren(); $('kabarIzin').replaceChildren(); $('tab-peringkat').replaceChildren(); $('riwayatIzin').replaceChildren(); $('formIzin').reset(); $('formTanya').reset(); $('pesanTanya').textContent = ''; dataNilai = { nilai: [] }; $('pesanIzin').textContent = ''; $('tab-nilai').replaceChildren(); $('nama').textContent = ''; $('identitas').textContent = '';
+  history.replaceState(null, '', location.pathname); tampil('masuk'); scrollTo(0, 0);
 });
+for (const a of document.querySelectorAll('a[href="#login"]')) a.addEventListener('click', () => setTimeout(() => $('nim').focus({ preventScroll: true }))); // setelah browser memindahkan fokus ke #login
+
+// Demo di halaman depan, dengan aturan yang sama: tidak ada yang berulang sebelum semua mendapat giliran.
+const CONTOH = ['Andi', 'Bunga', 'Citra', 'Dimas', 'Eka', 'Farhan', 'Gita', 'Hendra'];
+let sisaDemo = [];
+$('demo').onclick = async () => {
+  if (!sisaDemo.length) sisaDemo = [...CONTOH];
+  $('demo').disabled = true; $('demoSlogan').textContent = 'Nxt.'; $('demoNama').setAttribute('aria-live', 'off');
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) for (let jeda = 50; jeda < 260; jeda *= 1.15) { $('demoNama').textContent = CONTOH[Math.floor(Math.random() * CONTOH.length)]; await tunggu(jeda); }
+  $('demoNama').setAttribute('aria-live', 'polite');
+  $('demoNama').textContent = sisaDemo.splice(Math.floor(Math.random() * sisaDemo.length), 1)[0]; $('demoSlogan').textContent = 'Your turn.';
+  $('demoKet').textContent = sisaDemo.length ? sisaDemo.length + ' nama lagi sebelum ada yang berulang.' : 'Semua sudah dapat giliran. Putaran baru dimulai.';
+  $('demo').disabled = false; $('demo').textContent = 'Acak lagi'; $('demo').focus({ preventScroll: true });
+};
 muat();
 </script>
 </body>

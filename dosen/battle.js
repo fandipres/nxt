@@ -1,10 +1,20 @@
-// ---- Battle. sisi: [{ nama, warna, anggota, skor }]. Orang yang jarang ikut battle didahulukan untuk 1 lawan 1.
+// ---- Battle. sisi: [{ nama, warna, anggota, skor }]. Lawan 1 lawan 1 dipilih dengan aturan yang sama seperti acak nama.
+// Battle yang berjalan disimpan sampai tab ditutup, supaya skornya tidak hilang saat halaman dimuat ulang.
 const WARNA = ['Biru', 'Langit', 'Merah', 'Krem', 'Hijau', 'Abu'];
-const undi = (calon) => acakAdil(calon.map((m) => ({ ...m, giliran: m.catatan.battle })));
+const BATTLE = 'nxt_battle';
 function layarBattle(id) {
   for (const s of ['aturBattle', 'arena', 'juara']) $(s).hidden = s !== id;
   $('kendali').hidden = id !== 'arena'; $('kelas').disabled = id === 'arena';
-  if (id !== 'arena') battle = null;
+  if (id !== 'arena') { battle = null; sessionStorage.removeItem(BATTLE); }
+}
+function pulihkanBattle() {
+  const s = !battle && JSON.parse(sessionStorage.getItem(BATTLE) || 'null'), semula = kelas;
+  if (!s) return;
+  kelas = s.kelas;
+  const orang = new Map(anggota().map((m) => [m.nim, m]));
+  for (const x of s.sisi) x.anggota = x.anggota.map((n) => orang.get(n)).filter(Boolean);
+  if (s.sisi.some((x) => !x.anggota.length)) { kelas = semula; return sessionStorage.removeItem(BATTLE); }
+  battle = s; layarBattle('arena'); susunArena();
 }
 const ikut = (s) => s.anggota.filter((m) => !absen().has(m.nim));
 function segarkan() {
@@ -14,6 +24,7 @@ function segarkan() {
   $('petunjuk').textContent = atas ? (sah ? '' : 'Skor seri. Tambah satu soal penentu.') : 'Klik nama yang tidak hadir.';
   $('arena').querySelectorAll('.anggota button').forEach((b) => { b.disabled = mengacak || (battle.duel && atas > 0); });
   $('arena').querySelectorAll('[data-ubah]').forEach((b) => { b.disabled = mengacak; });
+  if (!mengacak) sessionStorage.setItem(BATTLE, JSON.stringify({ ...battle, kelas, sisi: battle.sisi.map((s) => ({ ...s, anggota: s.anggota.map((m) => m.nim) })) }));
   return juara[0];
 }
 function susunArena() {
@@ -49,7 +60,7 @@ function gantiPemain(s, m) {
   ubahAbsen(m.nim);
   const lawan = battle.sisi.find((x) => x !== s).anggota[0].nim, calon = hadir().filter((x) => x.nim !== lawan);
   if (!calon.length) { layarBattle('aturBattle'); return status('Tidak ada lawan tersisa.', true); }
-  s.anggota = [undi(calon)]; susunArena();
+  s.anggota = undi(calon, 'battle', 1); susunArena();
 }
 // Beda huruf besar atau spasi tetap dianggap tim yang sama.
 function timTetap(daftar = hadir()) {
@@ -85,14 +96,13 @@ $('aturBattle').onsubmit = async (e) => {
   status('');
   const sisi = WARNA.slice(0, n).map((w, i) => ({ nama: duel ? '' : tetap ? tim[i].nama : 'Tim ' + w, warna: w.toLowerCase(), anggota: tetap ? tim[i].anggota : [], skor: 0 }));
   if (duel) {
-    const satu = undi(calon);
-    sisi[0].anggota.push(satu); sisi[1].anggota.push(undi(calon.filter((m) => m.nim !== satu.nim)));
+    acakUrut(undi(calon, 'battle', 2)).forEach((m, i) => sisi[i].anggota.push(m));
   } else if (!tetap) {
     acakUrut(calon).forEach((m, i) => sisi[i % n].anggota.push(m));
   }
   battle = { duel, sisi, hadiah: Number($('hadiah').value) };
   layarBattle('arena');
-  if (duel) { mengacak = true; susunArena(); await kocok($('arena').querySelectorAll('.anggota button'), calon); mengacak = false; }
+  if (duel) { mengacak = true; susunArena(); await kocok($('arena').querySelectorAll('.anggota button'), calon); mengacak = false; bunyiJadi(); }
   susunArena();
 };
 $('batalBattle').onclick = () => { if (!mengacak && (battle.sisi.every((s) => !s.skor) || confirm('Batalkan battle ini? Skornya hilang dan tidak ada poin yang diberikan.'))) layarBattle('aturBattle'); };
@@ -101,7 +111,7 @@ $('selesai').onclick = () => {
   $('juara').className = 'panggung jadi ' + juara.warna;
   $('namaJuara').textContent = juara.nama || juara.anggota[0].nama;
   $('ketJuara').textContent = '+' + hadiah + ' poin' + (juara.nama ? ' untuk ' + menang.length + ' anggota' : '');
-  layarBattle('juara');
+  layarBattle('juara'); bunyiJadi();
   catat(menang, 'battle', hadiah, 'Menang battle');
   if (kalah.length) catat(kalah, 'battle', 0, 'Ikut battle');
 };

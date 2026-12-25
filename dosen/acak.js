@@ -1,11 +1,15 @@
-// Peluang tiap orang turun empat kali lipat untuk setiap giliran yang lebih banyak dari yang paling jarang terpilih.
-// Orang yang baru saja terpilih tidak langsung terpilih lagi, kecuali tinggal dia sendiri.
-function acakAdil(calon, terakhir, acak = Math.random) {
-  const boleh = calon.length > 1 ? calon.filter((c) => c.nim !== terakhir) : calon;
-  const min = Math.min(...boleh.map((c) => c.giliran));
-  const bobot = boleh.map((c) => 4 ** (min - c.giliran));
-  let r = acak() * bobot.reduce((a, b) => a + b, 0);
-  for (let i = 0; i < boleh.length; i++) if ((r -= bobot[i]) < 0) return boleh[i];
-  return boleh.at(-1);
+// Dipakai acak nama dan battle: semua yang hadir maju sekali dulu sebelum ada yang maju lagi hari itu (hari).
+// seluruh = di antara mereka, yang paling jarang maju di semua pertemuan (giliran) pasti lebih dulu.
+function pilihGiliran(calon, jumlah, seluruh, terakhir, acak = Math.random) {
+  const sisa = [...calon], hasil = [];
+  const tersedikit = (a, kunci) => { const min = Math.min(...a.map((c) => c[kunci])); return a.filter((c) => c[kunci] === min); };
+  while (hasil.length < jumlah && sisa.length) {
+    let boleh = tersedikit(sisa, 'hari');
+    if (boleh.length > 1) boleh = boleh.filter((c) => c.nim !== terakhir);
+    if (seluruh) boleh = tersedikit(boleh, 'giliran');
+    const c = boleh[Math.floor(acak() * boleh.length)];
+    hasil.push(c); sisa.splice(sisa.indexOf(c), 1);
+  }
+  return hasil;
 }
-if (typeof module !== 'undefined') module.exports = acakAdil;
+if (typeof module !== 'undefined') module.exports = pilihGiliran;

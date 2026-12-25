@@ -28,7 +28,7 @@ async function bukaPertemuan() {
   if (!h.ok) return;
   const total = new Map();
   for (const r of h.riwayat) total.set(r.nim, { nama: r.nama, poin: (total.get(r.nim)?.poin || 0) + r.poin });
-  const urut = urutkan([...total.values()]), catatan = h.riwayat.filter((r) => r.jenis !== 'battle' || r.poin);
+  const urut = urutkan([...total.values()]), catatan = h.riwayat.filter((r) => !['battle', 'presentasi'].includes(r.jenis) || r.poin);
   $('papanPertemuan').replaceChildren(urut.length ? daftarPeringkat(urut.slice(0, 10)) : el('p', 'Tidak ada poin di pertemuan ini.'));
   $('hadirPertemuan').textContent = 'Tidak hadir: ' + (h.tidakHadir.join(', ') || 'tidak ada') + '. Izin: ' + (h.izin.join(', ') || 'tidak ada') + '.';
   $('riwayatPertemuan').replaceChildren(...(catatan.length ? catatan.map((r) => barisCatatan(r, () => { muat(); bukaPertemuan(); })) : [el('li', 'Belum ada catatan.')]));

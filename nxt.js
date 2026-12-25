@@ -18,6 +18,13 @@ async function kirim(d) {
   }
 }
 function el(nama, teks, atribut) { const e = document.createElement(nama); if (teks !== undefined) e.textContent = teks; return Object.assign(e, atribut); }
+let matkul = {}; // { kelas: mata kuliah }, dari server
+const labelKelas = (k) => (matkul[k] ? k + ': ' + matkul[k] : k);
+function acakUrut(daftar) {
+  const a = [...daftar];
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
 const angka = (n) => n.toLocaleString('id-ID', { maximumFractionDigits: 2 });
 const tanggal = (t) => new Date(t).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
 // daftar: [{ posisi, nama, poin, saya }], sudah urut.

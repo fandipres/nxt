@@ -6,6 +6,11 @@
 <title>Nxt. Your turn. (Dosen)</title>
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png">
+<meta name="theme-color" content="#244092">
+<meta property="og:image" content="https://nxt.fandipres.my.id/og-image-1200x630.png">
 <link rel="stylesheet" href="../nxt.css">
 </head>
 <body>
@@ -31,16 +36,27 @@
     <a data-menu href="#/aktivitas">Aktivitas</a>
     <a data-menu href="#/urutan">Hasil</a>
     <a id="kembali" href="#/aktivitas" hidden>Kembali ke Aktivitas</a>
-    <button id="penuh" class="jauh">Layar penuh</button>
+    <button id="tombolTimer" class="jauh" aria-expanded="false" aria-controls="timer">Timer</button>
+    <button id="penuh">Layar penuh</button>
     <button id="keluar">Keluar</button>
   </div>
   <nav id="anak" class="anak" aria-label="Submenu" hidden></nav>
   <p id="status" role="status"></p>
+  <div id="timer" class="timer" role="region" aria-label="Timer" hidden>
+    <p id="angkaTimer" class="angka" role="timer">0:00</p>
+    <p id="panelHabis" class="habis" role="alert" hidden>Waktu habis</p>
+    <div id="pilihTimer" class="deret">
+      <button data-detik="30">30 detik</button><button data-detik="60">1 menit</button><button data-detik="180">3 menit</button><button data-detik="300">5 menit</button><button data-detik="600">10 menit</button>
+    </div>
+    <form id="menitTimer"><label for="isiMenit">Menit lain</label><input id="isiMenit" type="number" min="1" max="180" step="1" value="15" required><button>Mulai</button></form>
+    <div class="deret"><button id="jedaTimer" hidden>Jeda</button><button id="hapusTimer" hidden>Hentikan</button><button id="tutupTimer">Kecilkan</button></div>
+  </div>
 
   <section id="beranda" class="layar">
     <div class="arena miring pembuka" style="--kolom:2">
       <div class="sisi biru">
         <h1 id="namaKelas"></h1>
+        <p id="namaMatkul" class="sedang"></p>
         <p class="slogan" lang="en">Your turn.</p>
         <div class="deret">
           <a class="tombol" href="#/acak">Acak nama</a>
@@ -68,11 +84,13 @@
     <div class="bungkus">
       <h2 class="judul">Aktivitas</h2>
       <div class="kartu-aktivitas">
-        <a href="#/acak"><b>Acak nama</b>Satu nama, yang jarang terpilih didahulukan.</a>
+        <a href="#/absen"><b>Absen</b>Kode di layar, diisi mahasiswa dari HP.</a>
+        <a href="#/acak"><b>Acak nama</b>Satu sampai lima nama, dan semua pasti kebagian giliran.</a>
         <a href="#/battle"><b>Battle</b>1 lawan 1 atau antar tim.</a>
         <a href="#/presentasi"><b>Presentasi</b>Urutan maju untuk tim atau mahasiswa.</a>
         <a href="#/kuis"><b>Kuis</b>Pilihan ganda, dijawab di HP.</a>
         <a href="#/tiket"><b>Tiket keluar</b>Satu pertanyaan sebelum pulang.</a>
+        <a href="#/tanya"><b>Tanya</b>Pertanyaan anonim dari mahasiswa.</a>
       </div>
     </div>
   </section>
@@ -86,6 +104,7 @@
         <label for="pertanyaan">Pertanyaan</label><input id="pertanyaan" maxlength="200" value="Apa yang masih membingungkan hari ini?">
         <label for="poinTiket">Poin untuk yang mengisi</label><input id="poinTiket" type="number" min="0" max="100" step="1" value="2">
       </div>
+      <p id="barisAbsen">Kode 4 angka tampil di layar ini dan berganti setiap 30 detik. Saat absen ditutup, yang belum mengisi dan tidak izin ditandai tidak hadir. Kamu masih bisa mengubahnya di Kehadiran.</p>
       <button class="utama">Buka untuk mahasiswa</button>
     </form>
     <div id="sesiBuka" class="panggung biru" hidden>
@@ -102,20 +121,40 @@
   </section>
 
   <section id="acak" class="layar" hidden>
-    <div id="panggung" class="panggung biru">
-      <p class="slogan" lang="en">Your turn.</p>
-      <p id="terpilih" class="raksasa" aria-live="polite">Siapa berikutnya?</p>
-      <div id="hasil" class="deret" hidden>
-        <button data-poin="10" data-alasan="Menjawab benar">Benar +10</button>
-        <button data-poin="5" data-alasan="Menjawab">Menjawab +5</button>
-        <button data-poin="0" data-alasan="Lewat" class="tepi">Lewati</button>
-        <button id="absen" class="tepi">Tidak hadir</button>
+    <div class="jalan">
+      <div id="panggung" class="panggung biru">
+        <p class="slogan" lang="en">Your turn.</p>
+        <div id="terpilih" class="terpilih" aria-live="polite"><p class="raksasa">Siapa berikutnya?</p></div>
+        <button id="mulai">Acak</button>
       </div>
-      <button id="mulai">Acak</button>
+      <div class="antrean">
+        <fieldset>
+          <legend>Berapa nama sekaligus</legend>
+          <div class="pilihan">
+            <label><input type="radio" name="jumlahNama" value="1" checked><span>1</span></label>
+            <label><input type="radio" name="jumlahNama" value="2"><span>2</span></label>
+            <label><input type="radio" name="jumlahNama" value="3"><span>3</span></label>
+            <label><input type="radio" name="jumlahNama" value="4"><span>4</span></label>
+            <label><input type="radio" name="jumlahNama" value="5"><span>5</span></label>
+          </div>
+        </fieldset>
+        <label class="opsi"><input type="checkbox" id="seluruhPertemuan" checked>Dahulukan yang jarang maju di semua pertemuan</label>
+        <label class="opsi"><input type="checkbox" id="suara">Suara di acak nama, battle, dan timer</label>
+        <p id="infoIzin"></p>
+        <button id="hadirkan" class="teks" hidden></button>
+        <h2>Sudah maju hari ini</h2>
+        <p id="jumlahMaju" class="redup"></p>
+        <ol id="sudahMaju"></ol>
+        <details><summary id="jumlahBelum"></summary><p id="belumMaju"></p></details>
+      </div>
     </div>
-    <div class="kaki">
-      <p id="infoIzin"></p>
-      <button id="hadirkan" class="teks" hidden></button>
+  </section>
+
+  <section id="tanya" class="layar" hidden>
+    <div class="panggung biru">
+      <p id="isiTanya" class="raksasa sesi-judul" aria-live="polite">Ada pertanyaan?</p>
+      <p id="ketTanya" class="sedang"></p>
+      <p>Pilih pertanyaan yang tampil dari menu Tanya di halaman Kelola, lewat HP atau laptop yang tidak tersambung ke proyektor.</p>
     </div>
   </section>
 
@@ -170,6 +209,9 @@
           <label><input type="radio" name="penyaji" value="orang"><span>Mahasiswa</span></label>
         </div>
       </fieldset>
+      <label for="poinPresentasi">Poin untuk setiap penyaji</label>
+      <input id="poinPresentasi" type="number" min="0" max="100" step="1" value="10" required>
+      <p class="redup">Yang belum pernah presentasi didahulukan. Kalau tim, poinnya untuk setiap anggota yang hadir.</p>
       <button class="utama">Acak urutan</button>
     </form>
     <div id="jalan" class="jalan" hidden>
@@ -180,7 +222,9 @@
         <div class="deret">
           <button id="selesaiPresentasi">Selesai, lanjut</button>
           <button id="tunda" class="tepi">Tunda</button>
+          <button id="nilaiTeman" class="tepi" hidden>Buka penilaian teman</button>
         </div>
+        <p id="ketPenilaian" role="status"></p>
       </div>
       <div class="antrean">
         <ol id="daftarPresentasi"></ol>
@@ -238,6 +282,8 @@
 <script src="presentasi.js"></script>
 <script src="battle.js"></script>
 <script src="sesi.js"></script>
+<script src="timer.js"></script>
+<script src="tanya.js"></script>
 <script>muat();</script>
 </body>
 </html>

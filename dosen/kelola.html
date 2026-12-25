@@ -6,6 +6,11 @@
 <title>Nxt. Kelola</title>
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png">
+<meta name="theme-color" content="#244092">
+<meta property="og:image" content="https://nxt.fandipres.my.id/og-image-1200x630.png">
 <link rel="stylesheet" href="../nxt.css">
 </head>
 <body>
@@ -27,18 +32,31 @@
     <p class="logo">Nxt<span>.</span></p>
     <select id="kelas" aria-label="Kelas"></select>
     <a data-menu href="#/izin">Izin</a>
+    <a data-menu href="#/perbaikan">Perbaikan</a>
     <a data-menu href="#/nilai">Nilai</a>
     <a data-menu href="#/tim">Tim</a>
+    <a data-menu href="#/aktif">Keaktifan</a>
+    <a data-menu href="#/penilaian">Presentasi</a>
+    <a data-menu href="#/tanya">Tanya</a>
     <a data-menu href="#/rekap">Rekap</a>
-    <a id="lembar" class="jauh" target="_blank" rel="noopener noreferrer">Buka spreadsheet</a>
+    <a id="lembar" class="jauh" target="_blank" rel="noopener noreferrer">Spreadsheet</a>
     <button id="keluar">Keluar</button>
   </div>
   <p id="status" role="status"></p>
   <div class="bungkus">
     <section id="izin"><h2 class="judul">Izin</h2><div id="daftarIzin"></div></section>
+    <section id="perbaikan" hidden><h2 class="judul">Perbaikan Sub-CPMK</h2><p class="redup">Setelah selesai, semua asesmen Sub-CPMK itu ditimpa nilai perbaikan, paling tinggi 60. Nilai lamanya tersimpan di sheet PERBAIKAN.</p><div id="daftarPerbaikan"></div></section>
+    <section id="aktif" hidden>
+      <div class="kepala-pertemuan"><h2 class="judul">Keaktifan</h2><button id="unduhAktif" class="utama">Unduh CSV</button></div>
+      <p id="ketAktif" class="redup"></p>
+      <div id="tabelAktif" class="gulir"></div>
+    </section>
+    <section id="penilaian" hidden><h2 class="judul">Penilaian presentasi</h2><p class="redup">Penyaji hanya melihat rata-ratanya, tanpa komentar.</p><div id="daftarPenilaian"></div></section>
+    <section id="tanya" hidden><h2 class="judul">Tanya</h2><p class="redup">Tanpa nama pengirim. Yang kamu tampilkan muncul di layar Aktivitas > Tanya.</p><div id="daftarTanya"></div></section>
     <section id="isian" hidden>
       <div class="kepala-pertemuan"><h2 id="judulIsian" class="judul"></h2><select id="komponen" aria-label="Asesmen"></select></div>
       <p id="ketIsian" class="redup"></p>
+      <form id="acakTim" class="kartu"><label for="namaTim">Bagi acak ke tim</label><input id="namaTim" maxlength="600" required value="Tim 1, Tim 2, Tim 3, Tim 4, Tim 5, Tim 6"><p class="redup">Pisahkan nama tim dengan koma. Hasilnya baru tersimpan setelah kamu menekan Simpan.</p><button class="garis">Bagi acak</button></form>
       <form id="formIsian" class="kartu"><div id="barisIsian"></div><button class="utama">Simpan</button></form>
     </section>
     <section id="rekap" hidden>
@@ -50,6 +68,7 @@
 </main>
 <p id="memuat" class="redup" role="status" style="padding:48px 20px">Memuat...</p>
 <script src="../nxt.js"></script>
+<script src="../prediksi.js"></script>
 <script src="kelola.js"></script>
 </body>
 </html>
