@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nxt. Your turn.</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="nxt.css">
+</head>
+<body>
+<main id="masuk" class="gerbang" hidden>
+  <div><p class="logo">Nxt<span>.</span></p><p class="slogan" lang="en">Your turn.</p></div>
+  <form id="form" class="kartu">
+    <h1>Masuk</h1>
+    <label for="nim">NIM</label>
+    <input id="nim" inputmode="numeric" pattern="[0-9]{4,20}" title="NIM berupa angka" autocomplete="username" required>
+    <label for="pin">PIN 6 angka</label>
+    <input id="pin" type="password" inputmode="numeric" pattern="[0-9]{6}" title="PIN terdiri dari 6 angka" maxlength="6" autocomplete="current-password" required>
+    <p id="pesan" class="pesan" role="status"></p>
+    <button class="utama">Masuk</button>
+    <button type="button" id="lupa" class="teks">Lupa PIN</button>
+  </form>
+</main>
+
+<main id="isi" class="mahasiswa" hidden>
+  <header class="kepala">
+    <p class="logo">Nxt<span>.</span></p>
+    <div><h1 id="nama"></h1><p id="identitas" class="redup"></p></div>
+    <button id="keluar" class="teks">Keluar</button>
+  </header>
+  <section id="tab-beranda"><div id="kabarIzin"></div><div id="poin"></div></section>
+  <section id="tab-peringkat" hidden></section>
+  <section id="tab-nilai" hidden></section>
+  <section id="tab-izin" hidden>
+    <p id="izinTutup" class="kartu">Pengajuan izin belum dibuka dosen.</p>
+    <form id="formIzin" class="kartu">
+      <h2>Ajukan izin</h2>
+      <label for="izinKelas">Kelas</label>
+      <select id="izinKelas"></select>
+      <label for="tanggal">Tanggal tidak hadir</label>
+      <input id="tanggal" type="date" required>
+      <fieldset>
+        <legend>Jenis</legend>
+        <div class="pilihan">
+          <label><input type="radio" name="jenis" value="Sakit" checked><span>Sakit</span></label>
+          <label><input type="radio" name="jenis" value="Izin"><span>Izin</span></label>
+        </div>
+      </fieldset>
+      <label for="alasan">Alasan</label>
+      <textarea id="alasan" maxlength="300" required></textarea>
+      <p id="pesanIzin" class="pesan" role="status"></p>
+      <button class="utama">Kirim pengajuan</button>
+    </form>
+    <div id="riwayatIzin" class="kartu baris"></div>
+  </section>
+  <nav class="bawah" aria-label="Menu">
+    <a href="#beranda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8M5 9v12h5v-6h4v6h5V9"/></svg>Beranda</a>
+    <a href="#peringkat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21v-7h6v7M9 21V4h6v17M15 21V10h6v11M2 21h20"/></svg>Peringkat</a>
+    <a href="#nilai"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM9 8h6M9 12h6M9 16h3"/></svg>Nilai</a>
+    <a href="#izin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v16H4zM4 10h16M8 2v5M16 2v5M9 15l2 2 4-4"/></svg>Izin</a>
+  </nav>
+</main>
+<main id="memuat"><p class="redup" role="status">Memuat...</p></main>
+<noscript>Aktifkan JavaScript untuk memakai Nxt.</noscript>
+<script src="nxt.js"></script>
+<script>
+function tampil(id) { for (const s of ['masuk', 'isi', 'memuat']) $(s).hidden = s !== id; }
+function pesan(t, galat) { $('pesan').textContent = t; $('pesan').className = 'pesan' + (galat ? ' galat' : ''); }
+
+function gambarNilai(daftar) {
+  $('tab-nilai').replaceChildren();
+  if (!daftar.length) $('tab-nilai').append(el('p', 'Belum ada nilai.', { className: 'kartu' }));
+  for (const kelas of new Set(daftar.map((n) => n.kelas))) {
+    const baris = daftar.filter((n) => n.kelas === kelas), ada = baris.filter((n) => n.nilai !== null);
+    const bobot = ada.reduce((t, n) => t + n.bobot, 0);
+    const kartu = el('div', undefined, { className: 'kartu' }), tabel = el('table'), kepala = el('tr'), badan = el('tbody');
+    for (const k of ['Komponen', 'Bobot', 'Nilai']) kepala.append(el('th', k, { scope: 'col' }));
+    for (const n of baris) {
+      const tr = el('tr');
+      tr.append(el('th', n.komponen, { scope: 'row' }), el('td', angka(n.bobot) + '%'), el('td', n.nilai === null ? 'Belum ada' : angka(n.nilai)));
+      badan.append(tr);
+    }
+    const thead = el('thead'); thead.append(kepala); tabel.append(thead, badan);
+    kartu.append(el('h2', kelas), tabel);
+    if (bobot) kartu.append(el('p', 'Rata-rata sementara: ' + angka(ada.reduce((t, n) => t + n.nilai * n.bobot, 0) / bobot) + ', dari komponen yang sudah dinilai.'));
+    $('tab-nilai').append(kartu);
+  }
+}
+function gambarPoin(daftar) {
+  $('poin').replaceChildren(); $('tab-peringkat').replaceChildren();
+  for (const p of daftar) {
+    const r = p.peringkat, skor = el('div', undefined, { className: 'skor' }), kiri = el('div', undefined, { className: 'ungu' }), kanan = el('div', undefined, { className: 'oranye' });
+    kiri.append(el('h2', p.kelas), el('p', angka(p.total), { className: 'besar' }), el('p', 'poin'));
+    kanan.append(el('h2', 'Posisi'), el('p', r?.posisi ?? '-', { className: 'besar' }), el('p', r ? 'dari ' + r.dari : ''));
+    skor.append(kiri, kanan);
+    const kartu = el('div', undefined, { className: 'kartu' });
+    if (p.tim) kartu.append(el('h2', 'Tim: ' + p.tim));
+    if (p.berikut) {
+      kartu.append(el('progress', undefined, { max: p.berikut.poin, value: p.total, ariaLabel: 'Menuju bonus berikutnya' }),
+        el('p', angka(p.berikut.poin - p.total) + ' poin lagi untuk bonus nilai akhir +' + angka(p.berikut.bonus) + '.'));
+    }
+    if (p.bonus) kartu.append(el('p', 'Bonus nilai akhir sementara: +' + angka(p.bonus) + '.' + (p.berikut ? '' : ' Bonusmu sudah maksimal.')));
+    if (p.riwayat.length) {
+      const senarai = (isi) => { const ul = el('ul', undefined, { className: 'baris' }); for (const x of isi) { const li = el('li', tanggal(x.waktu) + (x.alasan ? ', ' + x.alasan : '')); li.append(el('b', '+' + x.poin)); ul.append(li); } return ul; };
+      kartu.append(el('h2', 'Aktivitas terakhir'), senarai(p.riwayat.slice(0, 3)));
+      if (p.riwayat.length > 3) { const detail = el('details'); detail.append(el('summary', 'Lihat ' + (p.riwayat.length - 3) + ' lainnya'), senarai(p.riwayat.slice(3))); kartu.append(detail); }
+    } else kartu.append(el('p', 'Belum ada poin. Jawab saat namamu terpilih untuk mendapat poin pertamamu.'));
+    $('poin').append(skor, kartu);
+
+    $('tab-peringkat').append(el('h2', '10 besar ' + p.kelas));
+    if (!r?.sepuluh.length) $('tab-peringkat').append(el('p', 'Belum ada yang mendapat poin.', { className: 'kartu' }));
+    else {
+      $('tab-peringkat').append(daftarPeringkat(r.sepuluh));
+      if (!r.sepuluh.some((x) => x.saya)) $('tab-peringkat').append(el('p', r.posisi ? 'Posisimu ' + r.posisi + ' dari ' + r.dari + ', dengan ' + angka(p.total) + ' poin.' : 'Kamu belum punya poin di kelas ini.', { className: 'kartu' }));
+    }
+  }
+}
+const WARNA_STATUS = { Disetujui: 'hijau', Ditolak: 'merah', Menunggu: 'kuning' };
+let emailIzin = '';
+// mailto tidak bisa melampirkan berkas, jadi mahasiswa melampirkan fotonya sendiri di aplikasi email.
+function tautanEmail(z) {
+  const hari = new Date(z.tanggal).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }), siapa = $('nama').textContent, nim = $('identitas').textContent;
+  const subjek = '[Nxt.] Surat ' + z.jenis.toLowerCase() + ', ' + z.kelas + ', ' + siapa + ', ' + z.tanggal;
+  const isi = ['Yth. Bapak/Ibu Dosen,', '', 'Saya mengirim foto surat untuk pengajuan izin berikut.', '', 'Nama: ' + siapa, nim.replace('NIM ', 'NIM: '), 'Kelas: ' + z.kelas, 'Tanggal: ' + hari, 'Jenis: ' + z.jenis, '', '(Lampirkan foto surat sebelum mengirim, lalu hapus baris ini.)', '', 'Terima kasih.'].join('\r\n');
+  return el('a', 'Kirim foto surat', { href: 'mailto:' + emailIzin + '?subject=' + encodeURIComponent(subjek) + '&body=' + encodeURIComponent(isi) });
+}
+function gambarIzin(daftar) {
+  $('izinTutup').hidden = !!daftar; $('formIzin').hidden = !daftar; $('riwayatIzin').hidden = !daftar?.length;
+  const ul = el('ul');
+  for (const z of daftar || []) {
+    const li = el('li'), ket = el('div', tanggal(z.tanggal) + ', ' + z.jenis + ', ' + z.kelas);
+    if (emailIzin && z.status === 'Menunggu') ket.append(tautanEmail(z));
+    li.append(ket);
+    li.append(el('b', z.status, { className: 'status ' + (WARNA_STATUS[z.status] || '') })); ul.append(li);
+  }
+  // Di beranda cukup yang masih menunggu atau tanggalnya belum lama lewat, tanpa jenis izinnya.
+  $('kabarIzin').replaceChildren(...(daftar || []).filter((z) => z.status === 'Menunggu' || z.tanggal >= tanggalIso(-7)).slice(0, 3).map((z) => {
+    const a = el('a', 'Izin ' + tanggal(z.tanggal) + ', ' + z.kelas, { href: '#izin', className: 'kartu kabar' });
+    a.append(el('b', z.status, { className: 'status ' + (WARNA_STATUS[z.status] || '') })); return a;
+  }));
+  $('riwayatIzin').replaceChildren(el('h2', 'Pengajuanmu'), el('p', emailIzin && 'Kirim foto surat ke ' + emailIzin + '. Lewat tautan di bawah, subjek dan isi emailnya sudah terisi.', { className: 'redup' }), ul);
+}
+function bukaTab() {
+  const nama = ['beranda', 'peringkat', 'nilai', 'izin'].find((n) => '#' + n === location.hash) || 'beranda';
+  for (const a of document.querySelectorAll('.bawah a')) {
+    const ini = a.hash === '#' + nama;
+    $('tab-' + a.hash.slice(1)).hidden = !ini;
+    if (ini) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  }
+  scrollTo(0, 0);
+}
+addEventListener('hashchange', bukaTab); bukaTab();
+
+const tanggalIso = (geser) => new Date(Date.now() + (7 + geser * 24) * 3600e3).toISOString().slice(0, 10); // WIB, sama dengan server
+let idIzin = crypto.randomUUID(); // tetap sama sampai terkirim, supaya kirim ulang tidak tercatat dua kali
+$('formIzin').onsubmit = async (e) => {
+  e.preventDefault();
+  const b = $('formIzin').querySelector('button'), lapor = (t, galat) => { $('pesanIzin').textContent = t; $('pesanIzin').className = 'pesan' + (galat ? ' galat' : ''); };
+  b.disabled = true; lapor('Mengirim...');
+  try {
+    const h = await kirim({ aksi: 'izin', token: localStorage.getItem('nxt_token'), id: idIzin, kelas: $('izinKelas').value, tanggal: $('tanggal').value, jenis: document.querySelector('[name=jenis]:checked').value, alasan: $('alasan').value });
+    if (h.kode === 'sesi') return muat();
+    if (!h.ok) return lapor(h.pesan, true);
+    idIzin = crypto.randomUUID(); $('alasan').value = '';
+    lapor('Terkirim. Kalau punya surat, kirim fotonya lewat email di bawah.'); gambarIzin(h.izin);
+  } finally { b.disabled = false; }
+};
+async function muat() {
+  const token = localStorage.getItem('nxt_token');
+  if (!token) return tampil('masuk');
+  tampil('memuat');
+  const h = await kirim({ aksi: 'data', token });
+  if (!h.ok) {
+    if (h.kode === 'sesi') localStorage.removeItem('nxt_token');
+    pesan(h.pesan, true);
+    return tampil('masuk');
+  }
+  $('nama').textContent = h.mahasiswa.nama;
+  $('identitas').textContent = 'NIM ' + h.mahasiswa.nim;
+  gambarPoin(h.poin || []);
+  gambarNilai(h.nilai);
+  emailIzin = h.emailIzin || '';
+  gambarIzin(h.izin);
+  $('izinKelas').replaceChildren(...(h.poin || []).map((p) => el('option', p.kelas)));
+  $('tanggal').min = tanggalIso(-7); $('tanggal').max = tanggalIso(60); $('tanggal').value = tanggalIso(0);
+  tampil('isi');
+}
+async function sibuk(fn) {
+  const t = document.querySelectorAll('#form button');
+  t.forEach((b) => { b.disabled = true; });
+  try { await fn(); } finally { t.forEach((b) => { b.disabled = false; }); }
+}
+$('form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  sibuk(async () => {
+    pesan('Memeriksa...');
+    const h = await kirim({ aksi: 'login', nim: $('nim').value, pin: $('pin').value });
+    $('pin').value = '';
+    if (!h.ok) return pesan(h.pesan, true);
+    localStorage.setItem('nxt_token', h.token);
+    pesan('');
+    await muat();
+  });
+});
+$('lupa').addEventListener('click', () => {
+  if (!$('nim').reportValidity()) return;
+  sibuk(async () => { pesan('Mengirim...'); const h = await kirim({ aksi: 'lupa', nim: $('nim').value }); pesan(h.pesan, !h.ok); });
+});
+$('keluar').addEventListener('click', () => {
+  kirim({ aksi: 'keluar', token: localStorage.getItem('nxt_token') });
+  localStorage.removeItem('nxt_token');
+  $('poin').replaceChildren(); $('kabarIzin').replaceChildren(); $('tab-peringkat').replaceChildren(); $('riwayatIzin').replaceChildren(); $('formIzin').reset(); $('pesanIzin').textContent = ''; $('tab-nilai').replaceChildren(); $('nama').textContent = ''; $('identitas').textContent = '';
+  tampil('masuk');
+});
+muat();
+</script>
+</body>
+</html>

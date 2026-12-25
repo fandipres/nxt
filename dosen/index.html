@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nxt. Your turn. (Dosen)</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="../nxt.css">
+</head>
+<body>
+<main id="masuk" class="gerbang" hidden>
+  <div><p class="logo">Nxt<span>.</span></p><p class="slogan" lang="en">Your turn.</p></div>
+  <form id="form" class="kartu">
+    <h1>Halaman dosen</h1>
+    <input type="text" autocomplete="username" value="dosen" hidden>
+    <label for="sandi">Kata sandi</label>
+    <input id="sandi" type="password" autocomplete="current-password" required>
+    <p id="pesan" class="pesan galat" role="status"></p>
+    <button class="utama">Masuk</button>
+  </form>
+</main>
+
+<main id="isi" class="dosen" hidden>
+  <div class="atas">
+    <p class="logo">Nxt<span>.</span></p>
+    <select id="kelas" aria-label="Kelas"></select>
+    <button data-tab="beranda" aria-pressed="true">Beranda</button>
+    <button data-tab="acak" aria-pressed="false">Acak nama</button>
+    <button data-tab="battle" aria-pressed="false">Battle</button>
+    <button data-tab="urutan" aria-pressed="false">Peringkat</button>
+    <button data-tab="poin" aria-pressed="false">Poin</button>
+    <button id="penuh" class="jauh">Layar penuh</button>
+    <button id="keluar">Keluar</button>
+  </div>
+  <p id="status" role="status"></p>
+
+  <section id="beranda" class="layar">
+    <div class="arena miring pembuka" style="--kolom:2">
+      <div class="sisi ungu">
+        <h1 id="namaKelas"></h1>
+        <p class="slogan" lang="en">Your turn.</p>
+        <div class="deret">
+          <button data-buka="acak">Acak nama</button>
+          <button data-buka="battle">Battle</button>
+          <button data-buka="urutan">Peringkat</button>
+        </div>
+      </div>
+      <div class="sisi">
+        <h2>Tiga besar</h2>
+        <div id="tigaBesar"></div>
+        <p id="infoKelas" class="sedang"></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="acak" class="layar" hidden>
+    <div id="panggung" class="panggung ungu">
+      <p class="slogan" lang="en">Your turn.</p>
+      <p id="terpilih" class="raksasa" aria-live="polite">Siapa berikutnya?</p>
+      <div id="hasil" class="deret" hidden>
+        <button data-poin="10" data-alasan="Menjawab benar">Benar +10</button>
+        <button data-poin="5" data-alasan="Menjawab">Menjawab +5</button>
+        <button data-poin="0" data-alasan="Lewat" class="tepi">Lewati</button>
+        <button id="absen" class="tepi">Tidak hadir</button>
+      </div>
+      <button id="mulai">Acak</button>
+    </div>
+    <div class="kaki">
+      <p id="infoIzin"></p>
+      <button id="hadirkan" class="teks" hidden></button>
+    </div>
+  </section>
+
+  <section id="battle" class="layar" hidden>
+    <form id="aturBattle" class="atur">
+      <h2>Battle</h2>
+      <fieldset>
+        <legend>Siapa melawan siapa</legend>
+        <div class="pilihan">
+          <label><input type="radio" name="mode" value="1" checked><span>1 lawan 1</span></label>
+          <label><input type="radio" name="mode" value="tim"><span>Antar tim</span></label>
+        </div>
+      </fieldset>
+      <div id="barisSumber" hidden>
+        <label for="sumberTim">Pembagian tim</label>
+        <select id="sumberTim"><option value="tetap">Tim dari sheet TIM</option><option value="acak">Diacak sekarang</option></select>
+      </div>
+      <fieldset id="barisTetap" hidden>
+        <legend>Tim yang bertanding (2 sampai 6)</legend>
+        <div id="pilihTim" class="pilih"></div>
+        <p id="infoTim" class="redup"></p>
+      </fieldset>
+      <div id="barisTim" hidden>
+        <label for="jumlahTim">Jumlah tim</label>
+        <select id="jumlahTim"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select>
+      </div>
+      <label for="hadiah">Poin untuk setiap pemenang</label>
+      <input id="hadiah" type="number" min="1" max="100" step="1" value="10" required>
+      <button class="utama">Mulai battle</button>
+    </form>
+    <div id="arena" class="arena" hidden></div>
+    <div id="kendali" class="kendali deret" hidden>
+      <p id="petunjuk"></p>
+      <button id="batalBattle" class="tepi">Batalkan</button>
+      <button id="selesai">Selesai</button>
+    </div>
+    <div id="juara" class="panggung" hidden>
+      <p class="sedang">Pemenang</p>
+      <p id="namaJuara" class="raksasa"></p>
+      <p id="ketJuara" class="sedang"></p>
+      <button id="lagi">Battle lagi</button>
+    </div>
+  </section>
+
+  <section id="urutan" class="layar" hidden>
+    <div class="bungkus"><h2 class="judul">10 besar</h2><div id="papan"></div></div>
+  </section>
+
+  <section id="poin" class="layar" hidden>
+    <div class="bungkus dua">
+      <form id="beri" class="kartu">
+        <h2>Beri poin</h2>
+        <p class="redup">Pilih satu atau beberapa mahasiswa.</p>
+        <div id="daftar" class="pilih"></div>
+        <label for="jumlah">Jumlah poin</label>
+        <input id="jumlah" type="number" min="1" max="100" step="1" value="5" required>
+        <label for="alasan">Alasan</label>
+        <input id="alasan" maxlength="100" placeholder="Misalnya: bertanya di kelas" required>
+        <button class="utama">Beri poin</button>
+      </form>
+      <div class="kartu">
+        <h2>Catatan terakhir</h2>
+        <ul id="riwayat" class="baris"></ul>
+      </div>
+    </div>
+  </section>
+</main>
+<p id="memuat" class="redup" role="status" style="padding:48px 20px">Memuat...</p>
+
+<script src="../nxt.js"></script>
+<script src="acak.js"></script>
+<script>
+const KUNCI = 'nxt_token_dosen', ANTRE = 'nxt_antre';
+let data, kelas, sekarang = null, terakhir = null, absen = new Set(), mengirim = false, mengacak = false, battle = null;
+const tampil = (id) => { for (const s of ['masuk', 'isi', 'memuat']) $(s).hidden = s !== id; };
+const status = (t, galat) => { $('status').textContent = t; $('status').className = galat ? 'galat' : ''; if (t === 'Tersimpan.') setTimeout(() => { if ($('status').textContent === t) $('status').textContent = ''; }, 3000); };
+const antre = () => JSON.parse(localStorage.getItem(ANTRE) || '[]');
+const simpanAntre = (a) => localStorage.setItem(ANTRE, JSON.stringify(a));
+const token = () => localStorage.getItem(KUNCI);
+const hadir = () => anggota().filter((m) => !absen.has(m.nim) && !m.catatan.izin);
+const anggota = () => data.mahasiswa.flatMap((m) => m.kelas.filter((k) => k.nama === kelas).map((k) => ({ nim: m.nim, nama: m.nama, catatan: k })));
+
+function habis(h) { localStorage.removeItem(KUNCI); $('pesan').textContent = h.pesan; tampil('masuk'); }
+
+async function muat() {
+  if (!token()) return tampil('masuk');
+  if (!data) tampil('memuat');
+  const h = await kirim({ aksi: 'kelas', token: token() });
+  if (h.kode === 'sesi') return habis(h);
+  if (!h.ok) { if (data) return status(h.pesan, true); $('pesan').textContent = h.pesan; return tampil('masuk'); }
+  data = h;
+  const semua = [...new Set(data.mahasiswa.flatMap((m) => m.kelas.map((k) => k.nama)))].sort();
+  if (!semua.includes(kelas)) kelas = semua[0];
+  $('kelas').replaceChildren(...semua.map((k) => el('option', k, { value: k, selected: k === kelas })));
+  gambar();
+  tampil('isi');
+  kirimAntrean();
+}
+
+function gambar() {
+  const dipilih = new Set([...document.querySelectorAll('#daftar input:checked')].map((i) => i.value));
+  $('daftar').replaceChildren(...anggota().map((m) => {
+    const l = el('label');
+    l.append(el('input', undefined, { type: 'checkbox', value: m.nim, checked: dipilih.has(m.nim) }), m.nama); // poin tidak ditampilkan, karena daftar ini memuat semua orang
+    return l;
+  }));
+  const baris = data.riwayat.filter((r) => r.kelas === kelas).slice(0, 20).map((r) => {
+    const li = el('li'), b = el('button', 'Batalkan', { className: 'teks', type: 'button' });
+    b.setAttribute('aria-label', 'Batalkan +' + r.poin + ' untuk ' + r.nama);
+    b.onclick = async () => {
+      if (!confirm('Batalkan +' + r.poin + ' untuk ' + r.nama + '?')) return;
+      b.disabled = true;
+      const h = await kirim({ aksi: 'batal', token: token(), id: r.id });
+      if (h.kode === 'sesi') return habis(h);
+      if (!h.ok) { b.disabled = false; return status(h.pesan, true); }
+      status('Dibatalkan.'); muat();
+    };
+    li.append(el('div', r.nama + ' +' + r.poin + (r.alasan ? ', ' + r.alasan : '')), b);
+    return li;
+  });
+  $('riwayat').replaceChildren(...(baris.length ? baris : [el('li', 'Belum ada catatan.')]));
+  $('hadirkan').hidden = !absen.size;
+  $('hadirkan').textContent = 'Hadirkan lagi ' + absen.size + ' mahasiswa';
+  const izin = anggota().filter((m) => m.catatan.izin).length;
+  $('namaKelas').textContent = kelas || ''; $('infoKelas').textContent = anggota().length + ' mahasiswa' + (izin ? ', ' + izin + ' izin hari ini' : '');
+  $('infoIzin').textContent = [izin && izin + ' mahasiswa izin hari ini, tidak ikut diacak.', data.izinMenunggu && data.izinMenunggu + ' pengajuan izin menunggu di sheet IZIN.'].filter(Boolean).join(' ');
+  gambarUrutan();
+  gambarTim();
+}
+
+function gambarUrutan() {
+  const urut = anggota().map((m) => ({ nama: m.nama, poin: m.catatan.poin })).filter((m) => m.poin).sort((a, b) => b.poin - a.poin || String(a.nama).localeCompare(b.nama));
+  urut.forEach((r, i) => { r.posisi = i && urut[i - 1].poin === r.poin ? urut[i - 1].posisi : i + 1; });
+  $('tigaBesar').replaceChildren(urut.length ? daftarPeringkat(urut.slice(0, 3)) : el('p', 'Belum ada poin. Siapa yang pertama?', { className: 'sedang' }));
+  $('papan').replaceChildren(urut.length ? daftarPeringkat(urut.slice(0, 10)) : el('p', 'Belum ada yang mendapat poin.', { className: 'sedang' }));
+}
+
+// Poin masuk antrean di browser dulu, jadi tidak hilang kalau internet kelas putus.
+function catat(nims, jenis, poin, alasan) {
+  simpanAntre([...antre(), { id: crypto.randomUUID(), nim: nims, kelas, jenis, poin, alasan }]);
+  for (const m of data.mahasiswa) if (nims.includes(m.nim)) for (const k of m.kelas) if (k.nama === kelas) { k.poin += poin; if (jenis !== 'poin') k[jenis]++; }
+  gambar();
+  kirimAntrean();
+}
+async function kirimAntrean() {
+  if (mengirim || !antre().length) return;
+  mengirim = true;
+  let ditolak = '';
+  try {
+    while (antre().length) {
+      const satu = antre()[0];
+      status('Menyimpan...');
+      const h = await kirim({ aksi: 'poin', token: token(), ...satu });
+      if (h.kode === 'sesi') return habis({ pesan: 'Sesi habis. Masuk lagi, dan poin yang belum tersimpan akan dikirim.' });
+      if (!h.ok && h.kode !== 'data') return status('Poin belum tersimpan di server. Dicoba lagi otomatis.', true), setTimeout(kirimAntrean, 15000);
+      if (!h.ok) ditolak = h.pesan;
+      simpanAntre(antre().filter((a) => a.id !== satu.id));
+    }
+    status(ditolak || 'Tersimpan.', !!ditolak);
+  } finally { mengirim = false; }
+  if (!mengacak) muat();
+}
+
+function bersihPanggung(teks) {
+  sekarang = null; $('terpilih').textContent = teks; $('hasil').hidden = true; $('mulai').hidden = false; $('panggung').className = 'panggung ungu';
+}
+async function kocok(tempat, calon) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  for (let jeda = 50; jeda < 380; jeda *= 1.13) { for (const t of tempat) t.textContent = calon[Math.floor(Math.random() * calon.length)].nama; await tunggu(jeda); }
+}
+$('mulai').onclick = async () => {
+  const calon = hadir();
+  if (!calon.length) return bersihPanggung('Tidak ada nama tersisa');
+  const pilihan = acakAdil(calon.map((m) => ({ ...m, giliran: m.catatan.giliran })), terakhir);
+  mengacak = true; $('mulai').hidden = true; $('kelas').disabled = true; $('panggung').className = 'panggung ungu';
+  $('terpilih').setAttribute('aria-live', 'off');
+  await kocok([$('terpilih')], calon);
+  $('terpilih').setAttribute('aria-live', 'polite');
+  $('terpilih').textContent = pilihan.nama;
+  sekarang = pilihan; terakhir = pilihan.nim;
+  $('panggung').className = 'panggung oranye jadi'; $('hasil').hidden = false; $('kelas').disabled = !!battle; mengacak = false;
+};
+$('hasil').onclick = (e) => {
+  const b = e.target.closest('button');
+  if (!b || !sekarang) return;
+  if (b.id === 'absen') { absen.add(sekarang.nim); gambar(); return bersihPanggung('Siapa berikutnya?'); }
+  const s = sekarang, poin = Number(b.dataset.poin);
+  bersihPanggung(poin ? s.nama + ' +' + poin : 'Siapa berikutnya?');
+  catat([s.nim], 'giliran', poin, b.dataset.alasan);
+};
+$('hadirkan').onclick = () => { absen.clear(); gambar(); };
+$('penuh').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen());
+document.onfullscreenchange = () => { $('penuh').textContent = document.fullscreenElement ? 'Keluar layar penuh' : 'Layar penuh'; };
+$('kelas').onchange = () => { kelas = $('kelas').value; absen.clear(); terakhir = null; $('daftar').replaceChildren(); bersihPanggung('Siapa berikutnya?'); gambar(); };
+const tab = document.querySelectorAll('[data-tab]');
+for (const t of tab) t.onclick = () => { for (const u of tab) { u.setAttribute('aria-pressed', u === t); $(u.dataset.tab).hidden = u !== t; } if (t.dataset.tab === 'battle' && !battle && !mengacak) muat(); }; // sheet TIM mungkin baru diisi
+for (const b of document.querySelectorAll('[data-buka]')) b.onclick = () => document.querySelector('[data-tab=' + b.dataset.buka + ']').click();
+
+// ---- Battle. sisi: [{ nama, warna, anggota, skor }]. Orang yang jarang ikut battle didahulukan untuk 1 lawan 1.
+const WARNA = ['Ungu', 'Oranye', 'Hijau', 'Kuning', 'Merah', 'Biru'];
+const undi = (calon) => acakAdil(calon.map((m) => ({ ...m, giliran: m.catatan.battle })));
+function layarBattle(id) {
+  for (const s of ['aturBattle', 'arena', 'juara']) $(s).hidden = s !== id;
+  $('kendali').hidden = id !== 'arena'; $('kelas').disabled = id === 'arena';
+  if (id !== 'arena') battle = null;
+}
+const ikut = (s) => s.anggota.filter((m) => !absen.has(m.nim));
+function segarkan() {
+  const atas = Math.max(...battle.sisi.map((s) => s.skor)), juara = battle.sisi.filter((s) => s.skor === atas);
+  const sah = atas > 0 && juara.length === 1 && ikut(juara[0]).length > 0;
+  $('selesai').disabled = mengacak || !sah;
+  $('petunjuk').textContent = atas ? (sah ? '' : 'Skor seri. Tambah satu soal penentu.') : 'Klik nama yang tidak hadir.';
+  $('arena').querySelectorAll('.anggota button').forEach((b) => { b.disabled = mengacak || (battle.duel && atas > 0); });
+  $('arena').querySelectorAll('[data-ubah]').forEach((b) => { b.disabled = mengacak; });
+  return juara[0];
+}
+function susunArena() {
+  $('arena').className = 'arena' + (battle.duel ? ' duel' : '') + (battle.sisi.length === 2 ? ' miring' : '') + (battle.sisi.length > 3 ? ' enam' : '');
+  $('arena').style.setProperty('--kolom', battle.sisi.length > 3 ? Math.ceil(battle.sisi.length / 2) : battle.sisi.length);
+  $('arena').replaceChildren(...battle.sisi.map((s) => {
+    const kotak = el('div', undefined, { className: 'sisi ' + s.warna }), nama = el('div', undefined, { className: 'anggota' });
+    const skor = el('p', s.skor, { className: 'angka', ariaLive: 'polite' }), tombol = el('div', undefined, { className: 'deret' });
+    for (const [teks, n] of [['\u22121', -1], ['+1', 1]]) {
+      const b = el('button', teks, { className: n < 0 ? 'kurang' : '', onclick: () => {
+        s.skor = Math.max(0, s.skor + n); skor.textContent = s.skor;
+        skor.classList.remove('naik'); void skor.offsetWidth; skor.classList.add('naik');
+        segarkan();
+      } });
+      b.dataset.ubah = n; b.setAttribute('aria-label', (n < 0 ? 'Kurangi' : 'Tambah') + ' skor ' + (s.nama || s.anggota[0].nama)); tombol.append(b);
+    }
+    nama.append(...s.anggota.map((m) => {
+      const b = el('button', m.nama, { title: 'Tandai tidak hadir', onclick: () => (battle.duel ? gantiPemain(s, m) : tandai(b, m)) });
+      if (!battle.duel) b.setAttribute('aria-pressed', absen.has(m.nim));
+      return b;
+    }));
+    if (s.nama) kotak.append(el('h2', s.nama));
+    if (battle.duel) kotak.append(nama, skor, tombol); else { tombol.firstChild.after(skor); kotak.append(tombol, nama); } // tim: skor sebaris dengan tombol, supaya semua nama muat
+    return kotak;
+  }));
+  segarkan();
+}
+function tandai(b, m) {
+  if (!absen.delete(m.nim)) absen.add(m.nim);
+  b.setAttribute('aria-pressed', absen.has(m.nim)); segarkan(); gambar();
+}
+function gantiPemain(s, m) {
+  absen.add(m.nim); gambar();
+  const lawan = battle.sisi.find((x) => x !== s).anggota[0].nim, calon = hadir().filter((x) => x.nim !== lawan);
+  if (!calon.length) { layarBattle('aturBattle'); return status('Tidak ada lawan tersisa.', true); }
+  s.anggota = [undi(calon)]; susunArena();
+}
+// Beda huruf besar atau spasi tetap dianggap tim yang sama.
+function timTetap() {
+  const tim = new Map();
+  for (const m of hadir()) {
+    const t = m.catatan.tim, k = t && t.toLowerCase();
+    if (k) tim.set(k, { nama: tim.get(k)?.nama || t, anggota: [...(tim.get(k)?.anggota || []), m] });
+  }
+  return [...tim.values()].sort((a, b) => a.nama.localeCompare(b.nama));
+}
+let timTampil = '';
+function gambarTim() {
+  const tim = timTetap(), isi = kelas + JSON.stringify(tim.map((t) => [t.nama, t.anggota.length])), tanpa = hadir().filter((m) => !m.catatan.tim).length;
+  if (isi === timTampil) return; // pilihan dosen tidak hilang saat data disegarkan
+  timTampil = isi;
+  $('pilihTim').replaceChildren(...tim.map((t) => {
+    const l = el('label'); l.append(el('input', undefined, { type: 'checkbox', value: t.nama, checked: tim.length <= 6 }), t.nama + ' (' + t.anggota.length + ' orang)'); return l;
+  }));
+  $('infoTim').textContent = tim.length ? (tanpa ? tanpa + ' mahasiswa belum punya tim, jadi tidak ikut.' : '') : 'Belum ada tim di kelas ini. Isi kolom Tim di sheet TIM, lalu buka lagi tab Battle.';
+}
+$('aturBattle').onchange = () => {
+  const tim = document.querySelector('[name=mode]:checked').value === 'tim', tetap = $('sumberTim').value === 'tetap';
+  $('barisSumber').hidden = !tim; $('barisTetap').hidden = !tim || !tetap; $('barisTim').hidden = !tim || tetap;
+};
+$('aturBattle').onsubmit = async (e) => {
+  e.preventDefault();
+  if (mengacak) return;
+  const duel = document.querySelector('[name=mode]:checked').value === '1', tetap = !duel && $('sumberTim').value === 'tetap', calon = hadir();
+  const dipilih = new Set([...document.querySelectorAll('#pilihTim input:checked')].map((i) => i.value)), tim = timTetap().filter((t) => dipilih.has(t.nama));
+  const n = duel ? 2 : tetap ? tim.length : Number($('jumlahTim').value);
+  if (tetap && (n < 2 || n > 6)) return status('Pilih 2 sampai 6 tim.', true);
+  if (calon.length < n) return status('Mahasiswa yang hadir kurang dari ' + n + ' orang.', true);
+  status('');
+  const sisi = WARNA.slice(0, n).map((w, i) => ({ nama: duel ? '' : tetap ? tim[i].nama : 'Tim ' + w, warna: w.toLowerCase(), anggota: tetap ? tim[i].anggota : [], skor: 0 }));
+  if (duel) {
+    const satu = undi(calon);
+    sisi[0].anggota.push(satu); sisi[1].anggota.push(undi(calon.filter((m) => m.nim !== satu.nim)));
+  } else if (!tetap) {
+    const kocokan = [...calon];
+    for (let i = kocokan.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [kocokan[i], kocokan[j]] = [kocokan[j], kocokan[i]]; }
+    kocokan.forEach((m, i) => sisi[i % n].anggota.push(m));
+  }
+  battle = { duel, sisi, hadiah: Number($('hadiah').value) };
+  layarBattle('arena');
+  if (duel) { mengacak = true; susunArena(); await kocok($('arena').querySelectorAll('.anggota button'), calon); mengacak = false; }
+  susunArena();
+};
+$('batalBattle').onclick = () => { if (!mengacak && (battle.sisi.every((s) => !s.skor) || confirm('Batalkan battle ini? Skornya hilang dan tidak ada poin yang diberikan.'))) layarBattle('aturBattle'); };
+$('selesai').onclick = () => {
+  const juara = segarkan(), menang = ikut(juara).map((m) => m.nim), kalah = battle.sisi.filter((s) => s !== juara).flatMap(ikut).map((m) => m.nim), { hadiah } = battle;
+  $('juara').className = 'panggung jadi ' + juara.warna;
+  $('namaJuara').textContent = juara.nama || juara.anggota[0].nama;
+  $('ketJuara').textContent = '+' + hadiah + ' poin' + (juara.nama ? ' untuk ' + menang.length + ' anggota' : '');
+  layarBattle('juara');
+  catat(menang, 'battle', hadiah, 'Menang battle');
+  if (kalah.length) catat(kalah, 'battle', 0, 'Ikut battle');
+};
+$('lagi').onclick = () => layarBattle('aturBattle');
+
+$('beri').onsubmit = (e) => {
+  e.preventDefault();
+  const nims = [...document.querySelectorAll('#daftar input:checked')].map((i) => i.value);
+  if (!nims.length) return status('Pilih mahasiswanya dulu.', true);
+  const poin = Number($('jumlah').value), alasan = $('alasan').value.trim();
+  document.querySelectorAll('#daftar input:checked').forEach((i) => { i.checked = false; });
+  catat(nims, 'poin', poin, alasan);
+};
+$('form').onsubmit = async (e) => {
+  e.preventDefault();
+  const b = $('form').querySelector('button');
+  b.disabled = true; $('pesan').textContent = 'Memeriksa...';
+  const h = await kirim({ aksi: 'loginDosen', sandi: $('sandi').value });
+  b.disabled = false; $('sandi').value = '';
+  $('pesan').textContent = h.ok ? '' : h.pesan;
+  if (h.ok) { localStorage.setItem(KUNCI, h.token); muat(); }
+};
+$('keluar').onclick = () => {
+  if (antre().length && !confirm('Masih ada poin yang belum tersimpan. Tetap keluar? Poinnya dikirim saat kamu masuk lagi di browser ini.')) return;
+  kirim({ aksi: 'keluar', token: token() });
+  localStorage.removeItem(KUNCI); data = null; tampil('masuk');
+};
+muat();
+</script>
+</body>
+</html>
