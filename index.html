@@ -115,9 +115,24 @@
   </nav>
 </main>
 <main id="memuat"><p class="redup" role="status">Memuat...</p></main>
+<dialog id="kartuBagikan" class="bagikan" aria-labelledby="judulKartu">
+  <h2 id="judulKartu">Bagikan pencapaian</h2>
+  <img id="gambarKartu" alt="">
+  <label for="pilihKartu">Yang dibagikan</label>
+  <select id="pilihKartu"></select>
+  <fieldset><legend>Ukuran</legend><div class="pilihan">
+    <label><input type="radio" name="ukuranKartu" value="story" checked><span>Story</span></label>
+    <label><input type="radio" name="ukuranKartu" value="post"><span>Postingan</span></label>
+  </div></fieldset>
+  <label class="centang"><input id="namaKartu" type="checkbox" checked> Tampilkan namaku</label>
+  <p id="pesanKartu" class="redup" role="status"></p>
+  <button id="kirimKartu" class="utama" type="button">Bagikan</button>
+  <div class="deret"><a id="simpanKartu" class="teks">Simpan gambar</a><form method="dialog"><button class="teks">Tutup</button></form></div>
+</dialog>
 <noscript>Aktifkan JavaScript untuk memakai Nxt.</noscript>
 <script src="nxt.js"></script>
 <script src="prediksi.js"></script>
+<script src="bagikan.js"></script>
 <script>
 history.scrollRestoration = 'manual'; // isi halaman berganti setelah dimuat, jadi posisi lama tidak berlaku
 function tampil(id) { for (const s of ['masuk', 'isi', 'memuat']) $(s).hidden = s !== id; }
@@ -292,6 +307,7 @@ function gambarPoin(daftar) {
     kanan.append(el('h2', 'Posisi'), el('p', r?.posisi ?? '-', { className: 'besar' }), el('p', r ? 'dari ' + r.dari : ''));
     skor.append(kiri, kanan);
     const kartu = el('div', undefined, { className: 'kartu' });
+    if (pencapaian(p).length) kartu.append(el('button', 'Bagikan pencapaian', { className: 'utama berbagi', type: 'button', onclick: () => bukaKartu(p) }));
     if (p.tim) kartu.append(el('h2', 'Tim: ' + p.tim));
     if (p.berikut) {
       kartu.append(el('progress', undefined, { max: p.berikut.poin, value: p.total, ariaLabel: 'Menuju bonus berikutnya' }),
@@ -323,6 +339,9 @@ function gambarPoin(daftar) {
     $('tab-peringkat').append(orang, tim);
   }
 }
+for (const x of ['pilihKartu', 'namaKartu']) $(x).onchange = segarkanKartu;
+document.querySelectorAll('[name=ukuranKartu]').forEach((i) => { i.onchange = segarkanKartu; });
+$('kirimKartu').onclick = kirimKartu;
 const WARNA_STATUS = { Disetujui: 'hijau', Ditolak: 'merah', Menunggu: 'krem' };
 let emailIzin = '';
 // Membuka Outlook web untuk akun kampus, bukan aplikasi email bawaan HP yang bisa memakai akun pribadi.

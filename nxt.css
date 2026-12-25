@@ -309,3 +309,13 @@ input[type=range] { padding: 0; border: 0; accent-color: var(--aksen); }
 .pilih label { display: flex; align-items: center; gap: 12px; min-height: 48px; margin: 0; font-weight: 400; border-top: 1px solid var(--garis); cursor: pointer; }
 .pilih input { width: 22px; min-height: 22px; margin: 0; accent-color: var(--aksen); }
 @media (prefers-reduced-motion: reduce) { *, ::before { animation: none !important; transition: none !important; } }
+
+/* Kartu pencapaian untuk dibagikan */
+.berbagi { margin-bottom: 20px; }
+.bagikan { width: min(26rem, calc(100% - 24px)); max-height: calc(100dvh - 24px); overflow: auto; padding: 20px; border: 0; background: var(--kartu); color: var(--tinta); }
+.bagikan::backdrop { background: rgb(15 22 48 / .75); }
+.bagikan img { display: block; height: 38vh; min-height: 200px; margin: 8px auto 16px; }
+.bagikan .centang { display: flex; align-items: center; gap: 10px; min-height: 48px; cursor: pointer; }
+.bagikan .centang input { width: 24px; min-height: 24px; height: 24px; margin: 0; accent-color: var(--aksen); }
+.bagikan .deret { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+.bagikan a.teks { padding: 14px 0; }
