@@ -19,12 +19,13 @@ let mintaPertemuan = 0;
 async function bukaPertemuan() {
   const minta = ++mintaPertemuan, tgl = $('pilihPertemuan').value;
   $('isiPertemuan').hidden = true;
-  if (!data || !tgl) return $('ketPertemuan').textContent = 'Belum ada pertemuan. Pertemuan tercatat otomatis saat kamu memberi poin atau menandai kehadiran.';
+  if (!data || !tgl) return $('ketPertemuan').textContent = 'Belum ada pertemuan. Mulai dari Beranda.';
   $('ketPertemuan').textContent = 'Memuat...';
   const h = await kirim({ aksi: 'pertemuan', token: token(), kelas, tanggal: tgl });
   if (minta !== mintaPertemuan) return; // sudah memilih yang lain
   if (h.kode === 'sesi') return habis(h);
-  $('ketPertemuan').textContent = h.ok ? '' : h.pesan;
+  const p = data.pertemuan.find((x) => x.kelas === kelas && x.tanggal === tgl);
+  $('ketPertemuan').textContent = h.ok ? [new Date(tgl).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }), p && (jamPertemuan(p) || 'jam tidak tercatat')].filter(Boolean).join(', ') + '.' + (p?.topik ? ' Topik: ' + p.topik + '.' : '') : h.pesan;
   if (!h.ok) return;
   const total = new Map();
   for (const r of h.riwayat) total.set(r.nim, { nama: r.nama, poin: (total.get(r.nim)?.poin || 0) + r.poin });

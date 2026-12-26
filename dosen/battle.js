@@ -79,7 +79,7 @@ function gambarTim() {
   $('pilihTim').replaceChildren(...tim.map((t) => {
     const l = el('label'); l.append(el('input', undefined, { type: 'checkbox', value: t.nama, checked: tim.length <= 6 }), t.nama + ' (' + t.anggota.length + ' orang)'); return l;
   }));
-  $('infoTim').textContent = tim.length ? (tanpa ? tanpa + ' mahasiswa belum punya tim, jadi tidak ikut.' : '') : 'Belum ada tim di kelas ini. Isi kolom Tim di sheet TIM, lalu buka lagi tab Battle.';
+  $('infoTim').textContent = tim.length ? (tanpa ? tanpa + ' mahasiswa belum punya tim, jadi tidak ikut.' : '') : 'Belum ada tim di kelas ini. Isi di Kelola > Tim, lalu buka lagi tab Battle.';
 }
 $('aturBattle').onchange = () => {
   const tim = document.querySelector('[name=mode]:checked').value === 'tim', tetap = $('sumberTim').value === 'tetap';

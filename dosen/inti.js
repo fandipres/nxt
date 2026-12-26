@@ -53,7 +53,7 @@ async function muat() {
   if (h.kode === 'sesi') return habis(h);
   if (!h.ok) { if (data) return status(h.pesan, true); $('pesan').textContent = h.pesan; return tampil('masuk'); }
   if (data && poinAwal !== versiPoin) return; // ada poin baru selama menunggu, dan data dimuat lagi setelah poin itu terkirim
-  data = h; matkul = h.matkul || {};
+  data = h; matkul = h.matkul || {}; semester = h.semester || {};
   antre().forEach(terapkan); // yang belum terkirim tetap dihitung, supaya orangnya tidak terpilih lagi
   // Jawaban yang sudah kedaluwarsa tidak boleh menimpa tanda tidak hadir yang baru diklik.
   if (versi === versiAbsen && !absenBelum.size) {
@@ -82,6 +82,7 @@ function barisCatatan(r, sesudah) {
     status('Dibatalkan.'); sesudah();
   };
   li.append(el('div', r.nama + ' +' + r.poin + (r.alasan ? ', ' + r.alasan : '')), b);
+  li.firstChild.append(el('small', tanggalJam(r.waktu), { className: 'jam' }));
   return li;
 }
 
@@ -97,11 +98,11 @@ function gambar() {
   $('hadirkan').hidden = !absen().size;
   $('hadirkan').textContent = absen().size + ' tidak hadir hari ini';
   const izin = anggota().filter((m) => m.catatan.izin).length;
-  $('namaKelas').textContent = kelas || ''; $('namaMatkul').textContent = matkul[kelas] || ''; $('infoKelas').textContent = anggota().length + ' mahasiswa' + (izin ? ', ' + izin + ' izin hari ini' : '');
-  $('infoIzin').textContent = [izin && izin + ' mahasiswa izin hari ini, tidak ikut diacak.', data.izinMenunggu && data.izinMenunggu + ' pengajuan izin menunggu di sheet IZIN.'].filter(Boolean).join(' ');
+  $('namaKelas').textContent = kelas ? kelasSaja(kelas) : ''; $('semesterKelas').textContent = teksSemester(kelas); $('namaMatkul').textContent = matkul[kelas] || ''; $('infoKelas').textContent = anggota().length + ' mahasiswa' + (izin ? ', ' + izin + ' izin hari ini' : '');
+  $('infoIzin').textContent = [izin && izin + ' mahasiswa izin hari ini, tidak ikut diacak.', data.izinMenunggu && data.izinMenunggu + ' pengajuan izin menunggu di Kelola.'].filter(Boolean).join(' ');
   gambarUrutan();
   gambarTim();
-  gambarOrang(); gambarTerpilih(); gambarPresentasi(); gambarPilihan();
+  gambarOrang(); gambarTerpilih(); gambarPresentasi(); gambarPilihan(); gambarMulai();
 }
 
 function terapkan(a) {
@@ -110,7 +111,7 @@ function terapkan(a) {
 }
 // Poin masuk antrean di browser dulu, jadi tidak hilang kalau internet kelas putus.
 function catat(nims, jenis, poin, alasan) {
-  const a = { id: crypto.randomUUID(), nim: nims, kelas, jenis, poin, alasan };
+  const a = { id: crypto.randomUUID(), waktu: Date.now(), nim: nims, kelas, jenis, poin, alasan };
   simpanAntre([...antre(), a]); versiPoin++; terapkan(a);
   gambar();
   kirimAntrean();
@@ -136,13 +137,17 @@ async function kirimAntrean() {
 
 $('penuh').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen());
 document.onfullscreenchange = () => { $('penuh').textContent = document.fullscreenElement ? 'Keluar layar penuh' : 'Layar penuh'; };
-$('kelas').onchange = () => { kelas = $('kelas').value; terakhir = null; $('daftar').replaceChildren(); bersihPanggung('Siapa berikutnya?'); gambar(); if (!$('pertemuan').hidden) bukaPertemuan(); if (!$('sesi').hidden) bukaSesi(jenisSesi); segarkanPenilaian(); segarkanTanya(); };
+$('kelas').onchange = () => { kelas = $('kelas').value; terakhir = null; $('daftar').replaceChildren(); bersihPanggung('Siapa berikutnya?'); gambar(); if (!berjalan()) bukaLayar(); if (!$('pertemuan').hidden) bukaPertemuan(); if (!$('sesi').hidden) bukaSesi(jenisSesi); segarkanPenilaian(); segarkanTanya(); };
 // ---- Navigasi. Fitur kelas baru cukup ditambah ke AKTIVITAS dan diberi kartu di layar Aktivitas.
-const AKTIVITAS = ['absen', 'acak', 'battle', 'presentasi', 'kuis', 'tiket', 'tanya'];
+const AKTIVITAS = ['acak', 'battle', 'presentasi', 'kuis', 'tanya'];
 const GRUP = [[['beranda']], [['orang', 'Kehadiran'], ['poin', 'Beri poin']], [['aktivitas']], [['urutan', 'Peringkat'], ['pertemuan', 'Per pertemuan']]];
 function bukaLayar(baruDimuat) {
-  const id = [...GRUP.flat().map((x) => x[0]), ...AKTIVITAS].find((x) => '#/' + x === location.hash) || 'beranda';
-  const main = AKTIVITAS.includes(id), layar = ['absen', 'kuis', 'tiket'].includes(id) ? 'sesi' : id, grup = GRUP.find((x) => x.some((y) => y[0] === id));
+  let id = [...GRUP.flat().map((x) => x[0]), ...AKTIVITAS].find((x) => '#/' + x === location.hash) || 'beranda';
+  if (data && BUTUH_PERTEMUAN.includes(id) && !berjalan()) {
+    id = 'beranda'; history.replaceState(null, '', '#/beranda');
+    status('Mulai pertemuan dulu, supaya poinnya tercatat di pertemuan yang benar.', true);
+  }
+  const main = AKTIVITAS.includes(id), layar = id === 'kuis' ? 'sesi' : id, grup = GRUP.find((x) => x.some((y) => y[0] === id));
   for (const s of document.querySelectorAll('.layar')) s.hidden = s.id !== layar;
   document.querySelectorAll('[data-menu]').forEach((a, n) => { a.hidden = main; if (GRUP[n] === grup) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   $('kembali').hidden = !main;
@@ -150,7 +155,7 @@ function bukaLayar(baruDimuat) {
   $('anak').replaceChildren(...(grup || []).map(([x, teks]) => { const a = el('a', teks, { href: '#/' + x }); if (x === id) a.setAttribute('aria-current', 'page'); return a; }));
   scrollTo(0, 0);
   if (!data) return;
-  if (id === 'battle' && !battle && !mengacak && !baruDimuat) muat(); // sheet TIM mungkin baru diisi
+  if (id === 'battle' && !battle && !mengacak && !baruDimuat) muat(); // tim mungkin baru diisi
   if (id === 'pertemuan') baruDimuat ? bukaPertemuan() : muat().then(bukaPertemuan);
   if (layar === 'sesi') bukaSesi(id);
   if (id === 'presentasi') segarkanPenilaian();

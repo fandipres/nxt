@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nxt. Kelola</title>
+<title>Nxt. Your turn. (Kelola)</title>
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="/favicon.ico" sizes="any">
@@ -18,7 +18,7 @@
   <div><p class="logo">Nxt<span>.</span></p><p class="slogan">Kelola</p></div>
   <form id="form" class="kartu">
     <h1>Halaman kelola</h1>
-    <p>Berisi nilai dan alasan izin. Jangan dibuka saat proyektor menyala.</p>
+    <p>Berisi alasan izin dan data mahasiswa. Jangan dibuka saat proyektor menyala.</p>
     <input type="text" autocomplete="username" value="dosen" hidden>
     <label for="sandi">Kata sandi dosen</label>
     <input id="sandi" type="password" autocomplete="current-password" required>
@@ -31,10 +31,9 @@
   <div class="atas">
     <p class="logo">Nxt<span>.</span></p>
     <select id="kelas" aria-label="Kelas"></select>
-    <a data-menu href="#/izin">Izin</a>
-    <a data-menu href="#/perbaikan">Perbaikan</a>
-    <a data-menu href="#/nilai">Nilai</a>
+    <a data-menu href="#/mahasiswa">Kelas</a>
     <a data-menu href="#/tim">Tim</a>
+    <a data-menu href="#/izin">Izin</a>
     <a data-menu href="#/aktif">Keaktifan</a>
     <a data-menu href="#/penilaian">Presentasi</a>
     <a data-menu href="#/tanya">Tanya</a>
@@ -44,8 +43,22 @@
   </div>
   <p id="status" role="status"></p>
   <div class="bungkus">
+    <section id="mahasiswa" hidden>
+      <h2 class="judul">Kelas</h2>
+      <form id="formKelas" class="kartu">
+        <h2>Buat atau perbarui kelas</h2>
+        <label for="namaKelas">Nama kelas</label><input id="namaKelas" maxlength="30" pattern="[^,|]+" title="Tanpa koma" required autocomplete="off" placeholder="IF-B Sore">
+        <label for="namaMk">Mata kuliah</label><input id="namaMk" maxlength="80" required autocomplete="off" list="daftarMk"><datalist id="daftarMk"></datalist>
+        <label for="semester">Semester</label><input id="semester" maxlength="40" required autocomplete="off">
+        <label for="berkas">Daftar mahasiswa dari Excel (.xlsx)</label><input id="berkas" type="file" accept=".xlsx" required aria-describedby="ketBerkas">
+        <p id="ketBerkas" class="redup">Harus ada kolom berjudul NIM, Nama, dan Email. Kolom lain diabaikan.</p>
+        <div id="hasilBerkas" role="status"></div>
+        <button class="utama" disabled>Simpan kelas</button>
+      </form>
+      <div class="kepala-pertemuan"><div><h2 id="judulMhs"></h2><p id="semesterMhs" class="redup"></p></div><button id="kirimPin" class="utama" hidden></button></div>
+      <div id="tabelMhs" class="gulir"></div>
+    </section>
     <section id="izin"><h2 class="judul">Izin</h2><div id="daftarIzin"></div></section>
-    <section id="perbaikan" hidden><h2 class="judul">Perbaikan Sub-CPMK</h2><p class="redup">Setelah selesai, semua asesmen Sub-CPMK itu ditimpa nilai perbaikan, paling tinggi 60. Nilai lamanya tersimpan di sheet PERBAIKAN.</p><div id="daftarPerbaikan"></div></section>
     <section id="aktif" hidden>
       <div class="kepala-pertemuan"><h2 class="judul">Keaktifan</h2><button id="unduhAktif" class="utama">Unduh CSV</button></div>
       <p id="ketAktif" class="redup"></p>
@@ -53,22 +66,32 @@
     </section>
     <section id="penilaian" hidden><h2 class="judul">Penilaian presentasi</h2><p class="redup">Penyaji hanya melihat rata-ratanya, tanpa komentar.</p><div id="daftarPenilaian"></div></section>
     <section id="tanya" hidden><h2 class="judul">Tanya</h2><p class="redup">Tanpa nama pengirim. Yang kamu tampilkan muncul di layar Aktivitas > Tanya.</p><div id="daftarTanya"></div></section>
-    <section id="isian" hidden>
-      <div class="kepala-pertemuan"><h2 id="judulIsian" class="judul"></h2><select id="komponen" aria-label="Asesmen"></select></div>
-      <p id="ketIsian" class="redup"></p>
-      <form id="acakTim" class="kartu"><label for="namaTim">Bagi acak ke tim</label><input id="namaTim" maxlength="600" required value="Tim 1, Tim 2, Tim 3, Tim 4, Tim 5, Tim 6"><p class="redup">Pisahkan nama tim dengan koma. Hasilnya baru tersimpan setelah kamu menekan Simpan.</p><button class="garis">Bagi acak</button></form>
-      <form id="formIsian" class="kartu"><div id="barisIsian"></div><button class="utama">Simpan</button></form>
+    <section id="tim" hidden>
+      <h2 class="judul">Tim</h2>
+      <div class="dua">
+        <form id="formTim" class="kartu">
+          <label for="cari">Cari mahasiswa</label><input id="cari" type="search" autocomplete="off" placeholder="Nama atau NIM">
+          <p class="redup">Enter memilih hasil teratas.</p>
+          <div id="pilihan"></div>
+          <label for="namaTim">Nama tim</label><input id="namaTim" maxlength="40" required autocomplete="off" list="daftarTim"><datalist id="daftarTim"></datalist>
+          <button class="utama"></button>
+        </form>
+        <div>
+          <div id="semuaTim" class="semua-tim"></div>
+          <form id="acakTim" class="kartu"><label for="timAcak">Atau bagi acak seluruh kelas</label><input id="timAcak" maxlength="600" required value="Tim 1, Tim 2, Tim 3, Tim 4, Tim 5, Tim 6"><p class="redup">Pisahkan nama tim dengan koma.</p><button class="garis">Bagi acak</button></form>
+        </div>
+      </div>
     </section>
     <section id="rekap" hidden>
       <div class="kepala-pertemuan"><h2 class="judul">Rekap</h2><div class="deret"><button id="buatRekap" class="utama">Buat rekap</button><button id="unduh" class="utama" hidden>Unduh CSV</button></div></div>
-      <p id="ketRekap">Rekap memuat nilai, poin, peringkat, bonus, dan capaian CPMK semua kelas. Sheet REKAP ikut ditulis ulang.</p>
+      <p id="ketRekap">Rekap memuat poin, peringkat, dan bonus nilai semua kelas. Sheet REKAP ikut ditulis ulang.</p>
       <div id="tabelRekap" class="gulir"></div>
     </section>
   </div>
 </main>
 <p id="memuat" class="redup" role="status" style="padding:48px 20px">Memuat...</p>
 <script src="../nxt.js"></script>
-<script src="../prediksi.js"></script>
+<script src="xlsx.js"></script>
 <script src="kelola.js"></script>
 </body>
 </html>

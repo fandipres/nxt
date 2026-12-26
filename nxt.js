@@ -19,7 +19,13 @@ async function kirim(d) {
 }
 function el(nama, teks, atribut) { const e = document.createElement(nama); if (teks !== undefined) e.textContent = teks; return Object.assign(e, atribut); }
 let matkul = {}; // { kelas: mata kuliah }, dari server
-const labelKelas = (k) => (matkul[k] ? k + ': ' + matkul[k] : k);
+let semester = {}; // { kelas: semester }, dari server
+// Mata kuliah kedua di satu kelas disimpan sebagai "IF-B - Basis Data"; yang ditampilkan cukup "IF-B".
+const kelasSaja = (k) => { const akhir = ' - ' + (matkul[k] || '').replace(/[,|]/g, ''); return matkul[k] && k.toLowerCase().endsWith(akhir.toLowerCase()) ? k.slice(0, -akhir.length) : k; };
+const labelKelas = (k) => (matkul[k] ? kelasSaja(k) + ': ' + matkul[k] : k);
+const teksSemester = (k) => (semester[k] ? 'Semester ' + semester[k].replace(/^semester\s+/i, '') : '');
+const ketKelas = (k) => [matkul[k] && 'Kelas ' + kelasSaja(k), teksSemester(k)].filter(Boolean).join(', ');
+const namaMatkul = (k) => matkul[k] || 'Kelas ' + k; // untuk mahasiswa: mata kuliah dulu, bukan kelas
 function acakUrut(daftar) {
   const a = [...daftar];
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
@@ -27,6 +33,8 @@ function acakUrut(daftar) {
 }
 const angka = (n) => n.toLocaleString('id-ID', { maximumFractionDigits: 2 });
 const tanggal = (t) => new Date(t).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+const tanggalJam = (t) => tanggal(t) + ' pukul ' + new Date(t).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+const jamPertemuan = (p) => (p.mulai ? (p.selesai ? p.mulai + ' sampai ' + p.selesai : 'mulai ' + p.mulai) : '');
 // daftar: [{ posisi, nama, poin, saya }], sudah urut.
 function daftarPeringkat(daftar, saya = '(kamu)') {
   const ol = el('ol', undefined, { className: 'peringkat' });

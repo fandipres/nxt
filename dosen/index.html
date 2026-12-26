@@ -57,11 +57,22 @@
       <div class="sisi biru">
         <h1 id="namaKelas"></h1>
         <p id="namaMatkul" class="sedang"></p>
+        <p id="semesterKelas"></p>
         <p class="slogan" lang="en">Your turn.</p>
-        <div class="deret">
-          <a class="tombol" href="#/acak">Acak nama</a>
-          <a class="tombol" href="#/battle">Battle</a>
-          <a class="tombol" href="#/aktivitas">Aktivitas lain</a>
+        <form id="mulaiPertemuan" class="mulai" hidden>
+          <p id="ketMulai"></p>
+          <div><label for="nomorPertemuan">Pertemuan ke</label><input id="nomorPertemuan" type="number" min="1" max="99" step="1" required></div>
+          <div><label for="topikPertemuan">Topik</label><input id="topikPertemuan" maxlength="100" required></div>
+          <button>Mulai pertemuan</button>
+        </form>
+        <div id="jalanPertemuan" class="jalan" hidden>
+          <p id="ketJalan"></p>
+          <div class="deret">
+            <a class="tombol" href="#/acak">Acak nama</a>
+            <a class="tombol" href="#/battle">Battle</a>
+            <a class="tombol" href="#/aktivitas">Aktivitas lain</a>
+          </div>
+          <button id="akhiriPertemuan" type="button">Akhiri pertemuan</button>
         </div>
       </div>
       <div class="sisi">
@@ -75,7 +86,7 @@
   <section id="orang" class="layar" hidden>
     <div class="bungkus">
       <h2 class="judul">Mahasiswa</h2>
-      <p><span id="jumlahHadir"></span> Klik nama untuk menandai tidak hadir hari ini.</p>
+      <p><span id="jumlahHadir"></span> Klik nama yang tidak hadir, supaya tidak ikut diacak hari ini. Kehadiran resmi tetap di MIKA.</p>
       <div id="semuaTim" class="semua-tim"></div>
     </div>
   </section>
@@ -84,12 +95,10 @@
     <div class="bungkus">
       <h2 class="judul">Aktivitas</h2>
       <div class="kartu-aktivitas">
-        <a href="#/absen"><b>Absen</b>Kode di layar, diisi mahasiswa dari HP.</a>
         <a href="#/acak"><b>Acak nama</b>Satu sampai lima nama, dan semua pasti kebagian giliran.</a>
         <a href="#/battle"><b>Battle</b>1 lawan 1 atau antar tim.</a>
         <a href="#/presentasi"><b>Presentasi</b>Urutan maju untuk tim atau mahasiswa.</a>
         <a href="#/kuis"><b>Kuis</b>Pilihan ganda, dijawab di HP.</a>
-        <a href="#/tiket"><b>Tiket keluar</b>Satu pertanyaan sebelum pulang.</a>
         <a href="#/tanya"><b>Tanya</b>Pertanyaan anonim dari mahasiswa.</a>
       </div>
     </div>
@@ -99,12 +108,7 @@
     <p id="sesiMuat" class="bungkus" role="status">Memuat...</p>
     <form id="aturSesi" class="atur" hidden>
       <h2 id="judulSesi"></h2>
-      <div id="barisKuis"><label for="pilihKuis">Kuis</label><select id="pilihKuis"></select><p id="infoKuis" class="redup"></p></div>
-      <div id="barisTiket">
-        <label for="pertanyaan">Pertanyaan</label><input id="pertanyaan" maxlength="200" value="Apa yang masih membingungkan hari ini?">
-        <label for="poinTiket">Poin untuk yang mengisi</label><input id="poinTiket" type="number" min="0" max="100" step="1" value="2">
-      </div>
-      <p id="barisAbsen">Kode 4 angka tampil di layar ini dan berganti setiap 30 detik. Saat absen ditutup, yang belum mengisi dan tidak izin ditandai tidak hadir. Kamu masih bisa mengubahnya di Kehadiran.</p>
+      <div><label for="pilihKuis">Kuis</label><select id="pilihKuis"></select><p id="infoKuis" class="redup"></p></div>
       <button class="utama">Buka untuk mahasiswa</button>
     </form>
     <div id="sesiBuka" class="panggung biru" hidden>
@@ -170,7 +174,7 @@
       </fieldset>
       <div id="barisSumber" hidden>
         <label for="sumberTim">Pembagian tim</label>
-        <select id="sumberTim"><option value="tetap">Tim dari sheet TIM</option><option value="acak">Diacak sekarang</option></select>
+        <select id="sumberTim"><option value="tetap">Tim tetap</option><option value="acak">Diacak sekarang</option></select>
       </div>
       <fieldset id="barisTetap" hidden>
         <legend>Tim yang bertanding (2 sampai 6)</legend>
@@ -276,6 +280,7 @@
 <script src="../nxt.js"></script>
 <script src="acak.js"></script>
 <script src="inti.js"></script>
+<script src="pertemuan.js"></script>
 <script src="acak-nama.js"></script>
 <script src="mahasiswa.js"></script>
 <script src="hasil.js"></script>

@@ -1,5 +1,5 @@
-// ---- Absen, kuis, dan tiket keluar. Mahasiswa menjawab di HP, layar ini menampilkan jumlah masuk dan hasilnya.
-const JUDUL_SESI = { absen: 'Absen', kuis: 'Kuis', tiket: 'Tiket keluar', teman: 'Penilaian presentasi' };
+// ---- Kuis, dan penilaian presentasi oleh teman yang sedang terbuka. Mahasiswa menjawab di HP, layar ini menampilkan jumlah masuk dan hasilnya.
+const JUDUL_SESI = { kuis: 'Kuis', teman: 'Penilaian presentasi' };
 let jenisSesi = 'kuis', jedaSesi, mintaSesi = 0, sesiKini = null, buatBaru = false;
 async function bukaSesi(jenis) {
   if (jenis) { jenisSesi = jenis; buatBaru = false; for (const x of ['aturSesi', 'sesiBuka', 'sesiHasil']) $(x).hidden = true; $('sesiMuat').hidden = false; }
@@ -13,32 +13,22 @@ async function bukaSesi(jenis) {
   if (sesiKini?.buka) jedaSesi = setTimeout(bukaSesi, 5000);
 }
 function gambarSesi(daftarKuis) {
-  const s = sesiKini, form = !s || (!s.buka && buatBaru), kuis = jenisSesi === 'kuis', tiket = jenisSesi === 'tiket';
+  const s = sesiKini, form = !s || (!s.buka && buatBaru);
   $('aturSesi').hidden = !form; $('sesiBuka').hidden = form || !s.buka; $('sesiHasil').hidden = form || s.buka;
   if (form) {
     $('judulSesi').textContent = JUDUL_SESI[jenisSesi];
-    $('barisKuis').hidden = !kuis; $('barisTiket').hidden = !tiket; $('barisAbsen').hidden = kuis || tiket;
-    $('pertanyaan').required = tiket; $('pilihKuis').required = kuis; $('poinTiket').required = tiket;
     $('pilihKuis').replaceChildren(...daftarKuis.map((k) => el('option', k)));
     $('infoKuis').textContent = daftarKuis.length ? 'Soalnya diisi di sheet KUIS.' : 'Belum ada kuis. Isi dulu sheet KUIS, lalu buka lagi layar ini.';
     return;
   }
   if (s.buka) {
-    $('ketSesi').textContent = JUDUL_SESI[s.jenis] + (s.kode ? '. Masukkan kode ini di nxt.fandipres.my.id' : ' terbuka, jawab di nxt.fandipres.my.id');
-    $('namaSesi').textContent = s.kode || s.judul; $('namaSesi').classList.toggle('kode', !!s.kode);
-    $('masukSesi').textContent = s.masuk + ' dari ' + anggota().length + (s.kode ? ' sudah absen' : ' sudah menjawab');
-    $('tutupSesi').textContent = s.kode ? 'Tutup absen' : s.jenis === 'teman' ? 'Tutup penilaian' : 'Tutup dan bagikan poin';
+    $('ketSesi').textContent = JUDUL_SESI[s.jenis] + ' terbuka, jawab di nxt.fandipres.my.id';
+    $('namaSesi').textContent = s.judul;
+    $('masukSesi').textContent = s.masuk + ' dari ' + anggota().length + ' sudah menjawab';
+    $('tutupSesi').textContent = s.jenis === 'teman' ? 'Tutup penilaian' : 'Tutup dan bagikan poin';
     return;
   }
-  $('judulHasil').textContent = s.judul; $('ketHasil').textContent = s.masuk + ' jawaban masuk.'; $('sesiBaru').textContent = s.jenis === 'absen' ? 'Buka lagi' : 'Buat baru';
-  if (s.jenis === 'absen') {
-    $('ketHasil').textContent = s.masuk + ' mahasiswa mengisi kode. Yang terlambat bisa ditandai hadir di Kehadiran, atau buka absen sekali lagi.';
-    return $('daftarHasil').replaceChildren(el('a', 'Periksa kehadiran', { href: '#/orang' }));
-  }
-  if (s.jenis === 'tiket') {
-    const b = el('button', 'Tampilkan jawaban', { className: 'utama', onclick: () => $('daftarHasil').replaceChildren(...s.jawaban.map((t) => el('p', t, { className: 'kartu' }))) });
-    return $('daftarHasil').replaceChildren(...(s.jawaban.length ? [b] : []));
-  }
+  $('judulHasil').textContent = s.judul; $('ketHasil').textContent = s.masuk + ' jawaban masuk.';
   $('daftarHasil').replaceChildren(...s.soal.map((q, i) => {
     const kotak = el('div', undefined, { className: 'kartu' }); kotak.append(el('h2', (i + 1) + '. ' + q.s));
     q.p.forEach((teks, n) => {
@@ -52,17 +42,16 @@ function gambarSesi(daftarKuis) {
 let idSesi = crypto.randomUUID(); // tetap sama sampai berhasil, supaya kirim ulang tidak membuka dua sesi
 $('aturSesi').onsubmit = async (e) => {
   e.preventDefault();
-  const kuis = jenisSesi === 'kuis', b = $('aturSesi').querySelector('button'); b.disabled = true; status('Membuka...');
-  const h = await kirim({ aksi: 'mulaiSesi', token: token(), id: idSesi, kelas, jenis: jenisSesi, judul: kuis ? $('pilihKuis').value : jenisSesi === 'absen' ? 'Absen' : $('pertanyaan').value, poin: jenisSesi === 'tiket' ? Number($('poinTiket').value) : 0 });
+  const b = $('aturSesi').querySelector('button'); b.disabled = true; status('Membuka...');
+  const h = await kirim({ aksi: 'mulaiSesi', token: token(), id: idSesi, kelas, jenis: jenisSesi, judul: $('pilihKuis').value, poin: 0 });
   b.disabled = false;
   if (h.kode === 'sesi') return habis(h);
   status(h.ok ? '' : h.pesan, !h.ok);
   if (h.ok) { idSesi = crypto.randomUUID(); bukaSesi(jenisSesi); }
 };
 $('tutupSesi').onclick = async () => {
-  const { jenis, masuk } = sesiKini;
-  if (!confirm(jenis === 'absen' ? (masuk ? 'Tutup absen? Yang belum mengisi dan tidak izin ditandai tidak hadir.' : 'Tutup absen? Belum ada yang mengisi, jadi kehadiran tidak diubah.')
-    : 'Tutup sekarang? Yang belum mengirim tidak bisa menjawab lagi' + (jenis === 'teman' ? '.' : ', dan poin langsung dibagikan.'))) return;
+  const { jenis } = sesiKini;
+  if (!confirm('Tutup sekarang? Yang belum mengirim tidak bisa menjawab lagi' + (jenis === 'teman' ? '.' : ', dan poin langsung dibagikan.'))) return;
   clearTimeout(jedaSesi); mintaSesi++; $('tutupSesi').disabled = true; status('Menutup...');
   const h = await kirim({ aksi: 'tutupSesi', token: token(), id: sesiKini.id });
   $('tutupSesi').disabled = false;

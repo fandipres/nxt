@@ -73,7 +73,7 @@ $('aturPresentasi').onsubmit = (e) => {
   e.preventDefault();
   const jenis = document.querySelector('[name=penyaji]:checked').value;
   const isi = jenis === 'tim' ? timTetap(anggota()).map((t) => ({ id: t.nama.toLowerCase(), nama: t.nama, kali: Math.max(...t.anggota.map((m) => m.catatan.presentasi)) })) : anggota().map((m) => ({ id: m.nim, nama: m.nama, kali: m.catatan.presentasi }));
-  if (!isi.length) return status(jenis === 'tim' ? 'Belum ada tim di kelas ini. Isi dulu kolom Tim di sheet TIM.' : 'Belum ada mahasiswa di kelas ini.', true);
+  if (!isi.length) return status(jenis === 'tim' ? 'Belum ada tim di kelas ini. Isi dulu di Kelola > Tim.' : 'Belum ada mahasiswa di kelas ini.', true);
   status(''); simpanUrutan({ jenis, poin: Number($('poinPresentasi').value), isi: acakUrut(isi).sort((a, b) => a.kali - b.kali) }); // yang jarang presentasi lebih dulu
 };
 $('selesaiPresentasi').onclick = () => {
