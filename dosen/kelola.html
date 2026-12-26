@@ -49,7 +49,7 @@
         <h2>Buat atau perbarui kelas</h2>
         <label for="namaKelas">Nama kelas</label><input id="namaKelas" maxlength="30" pattern="[^,|]+" title="Tanpa koma" required autocomplete="off" placeholder="IF-B Sore">
         <label for="namaMk">Mata kuliah</label><input id="namaMk" maxlength="80" required autocomplete="off" list="daftarMk"><datalist id="daftarMk"></datalist>
-        <label for="semester">Semester</label><input id="semester" maxlength="40" required autocomplete="off">
+        <label for="semester">Semester</label><input id="semester" maxlength="40" required autocomplete="off" pattern="(Ganjil|Genap|Pendek) [0-9]{4}/[0-9]{4}" title="Contoh: Ganjil 2026/2027">
         <label for="berkas">Daftar mahasiswa dari Excel (.xlsx)</label><input id="berkas" type="file" accept=".xlsx" required aria-describedby="ketBerkas">
         <p id="ketBerkas" class="redup">Harus ada kolom berjudul NIM, Nama, dan Email. Kolom lain diabaikan.</p>
         <div id="hasilBerkas" role="status"></div>

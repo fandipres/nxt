@@ -20,8 +20,14 @@ async function kirim(d) {
 function el(nama, teks, atribut) { const e = document.createElement(nama); if (teks !== undefined) e.textContent = teks; return Object.assign(e, atribut); }
 let matkul = {}; // { kelas: mata kuliah }, dari server
 let semester = {}; // { kelas: semester }, dari server
-// Mata kuliah kedua di satu kelas disimpan sebagai "IF-B - Basis Data"; yang ditampilkan cukup "IF-B".
-const kelasSaja = (k) => { const akhir = ' - ' + (matkul[k] || '').replace(/[,|]/g, ''); return matkul[k] && k.toLowerCase().endsWith(akhir.toLowerCase()) ? k.slice(0, -akhir.length) : k; };
+// Kelas yang dipakai lagi untuk mata kuliah atau semester lain disimpan sebagai "IF-B - Basis Data"; yang ditampilkan cukup "IF-B". Sama dengan kunciKelas_ di Code.gs.
+const kelasSaja = (k) => [semester[k], matkul[k]].reduce((h, x) => { const akhir = ' - ' + (x || '').replace(/[,|]/g, ''); return x && h.toLowerCase().endsWith(akhir.toLowerCase()) ? h.slice(0, -akhir.length) : h; }, k);
+// Semester terbaru di atas: urut tahun, lalu Ganjil, Genap, Pendek.
+const urutKelas = (daftar) => { const s = (k) => (semester[k]?.match(/\d{4}/)?.[0] || '') + (semester[k] || ''); return [...new Set(daftar)].sort((a, b) => (s(a) < s(b) ? 1 : s(a) > s(b) ? -1 : a.localeCompare(b, 'id', { numeric: true }))); };
+function isiPilihanKelas(select, daftar, kini) {
+  const grup = [...new Set(daftar.map((k) => semester[k] || ''))], opsi = (k) => el('option', labelKelas(k), { value: k, selected: k === kini });
+  select.replaceChildren(...(grup.length < 2 ? daftar.map(opsi) : grup.map((g) => { const o = el('optgroup', undefined, { label: g ? 'Semester ' + g : 'Tanpa semester' }); o.append(...daftar.filter((k) => (semester[k] || '') === g).map(opsi)); return o; })));
+}
 const labelKelas = (k) => (matkul[k] ? kelasSaja(k) + ': ' + matkul[k] : k);
 const teksSemester = (k) => (semester[k] ? 'Semester ' + semester[k].replace(/^semester\s+/i, '') : '');
 const ketKelas = (k) => [matkul[k] && 'Kelas ' + kelasSaja(k), teksSemester(k)].filter(Boolean).join(', ');

@@ -60,10 +60,10 @@ async function muat() {
     for (const k of Object.keys(absenKelas)) delete absenKelas[k];
     for (const m of data.mahasiswa) for (const k of m.kelas) if (k.absen) (absenKelas[k.nama] ??= new Set()).add(m.nim);
   }
-  const semua = [...new Set(data.mahasiswa.flatMap((m) => m.kelas.map((k) => k.nama)))].sort();
+  const semua = urutKelas(data.mahasiswa.flatMap((m) => m.kelas.map((k) => k.nama)));
   if (pertama) pulihkanBattle();
   if (!semua.includes(kelas)) kelas = semua[0];
-  $('kelas').replaceChildren(...semua.map((k) => el('option', labelKelas(k), { value: k, selected: k === kelas })));
+  isiPilihanKelas($('kelas'), semua, kelas);
   gambar();
   tampil('isi');
   if (pertama) bukaLayar(true);

@@ -334,7 +334,8 @@ progress.benar::-moz-progress-bar { background: var(--hijau); }
 .kalkulator h3 { margin: 20px 0 4px; }
 .kalkulator .isian { grid-template-columns: 1fr 7rem; }
 .kalkulator [aria-invalid=true] { border-color: var(--aksen); }
-#pilihMatkul { margin-bottom: 16px; }
+#pilihMatkul { margin-bottom: 16px; flex-wrap: wrap; }
+#pilihMatkul label { min-width: 9rem; }
 #pilihMatkul span { height: 100%; background: var(--kartu); font-weight: 600; }
 #pilihMatkul :checked + span { background: var(--aksen); }
 #semesterKelas { font-size: clamp(1.2rem, 1.8vw, 1.8rem); }

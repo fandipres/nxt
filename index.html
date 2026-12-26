@@ -260,7 +260,7 @@ setInterval(() => { if (!document.hidden) segarkanSesi(); }, 45000); // kuis bar
 document.addEventListener('visibilitychange', () => { if (!document.hidden) segarkanSesi(); });
 
 // Satu mata kuliah tampil sekaligus. Pilihannya hanya muncul kalau mahasiswa mengambil lebih dari satu.
-let kelasAktif;
+let kelasAktif, namaPilihan = namaMatkul; // semester ikut ditulis kalau berbeda-beda
 const bungkusKelas = (k, ...isi) => { const d = el('div', undefined, { hidden: k !== kelasAktif }); d.dataset.kelas = k; d.append(...isi); return d; };
 function pilihMatkul(k) {
   kelasAktif = k;
@@ -269,8 +269,9 @@ function pilihMatkul(k) {
 }
 function gambarPilihMatkul(milik) {
   if (!milik.includes(kelasAktif)) kelasAktif = milik[0];
+  const lebih = new Set(milik.map((k) => semester[k])).size > 1; namaPilihan = (k) => namaMatkul(k) + (lebih && semester[k] ? ', ' + semester[k] : '');
   $('pilihMatkul').hidden = milik.length < 2;
-  $('pilihMatkul').replaceChildren(...milik.map((k) => { const l = el('label'); l.append(el('input', undefined, { type: 'radio', name: 'matkul', checked: k === kelasAktif, onchange: () => pilihMatkul(k) }), el('span', namaMatkul(k))); return l; }));
+  $('pilihMatkul').replaceChildren(...milik.map((k) => { const l = el('label'); l.append(el('input', undefined, { type: 'radio', name: 'matkul', checked: k === kelasAktif, onchange: () => pilihMatkul(k) }), el('span', namaPilihan(k))); return l; }));
 }
 function gambarPoin(daftar) {
   $('poin').replaceChildren(); $('tab-peringkat').replaceChildren();
@@ -395,7 +396,8 @@ async function muat() {
   $('nama').textContent = h.mahasiswa.nama;
   $('identitas').textContent = 'NIM ' + h.mahasiswa.nim;
   matkul = h.matkul || {}; semester = h.semester || {};
-  gambarPilihMatkul((h.poin || []).map((p) => p.kelas));
+  const urutan = urutKelas((h.poin || []).map((p) => p.kelas)); if (h.poin) h.poin.sort((a, b) => urutan.indexOf(a.kelas) - urutan.indexOf(b.kelas));
+  gambarPilihMatkul(urutan);
   pertemuan = h.pertemuan || [];
   gambarPoin(h.poin || []);
   emailIzin = h.emailIzin || ''; emailSaya = h.mahasiswa.email || '';
@@ -403,7 +405,7 @@ async function muat() {
   gambarIzin(h.izin); gambarSesi(h.sesi); sesiDicek = Date.now();
   for (const x of ['izinKelas', 'tanyaKelas']) {
     const milik = (h.poin || []).map((p) => p.kelas), satu = milik.length === 1; // hanya kelasnya sendiri; pilihan baru muncul kalau mata kuliahnya lebih dari satu
-    $(x).replaceChildren(...milik.map((k) => el('option', namaMatkul(k), { value: k, selected: k === kelasAktif }))); $(x).hidden = satu;
+    $(x).replaceChildren(...milik.map((k) => el('option', namaPilihan(k), { value: k, selected: k === kelasAktif }))); $(x).hidden = satu;
     document.querySelector('label[for=' + x + ']').textContent = satu ? (matkul[milik[0]] ? 'Mata kuliah: ' + matkul[milik[0]] : namaMatkul(milik[0])) : 'Mata kuliah';
   }
   $('tanggal').min = tanggalIso(-7); $('tanggal').max = tanggalIso(60); $('tanggal').value = tanggalIso(0);

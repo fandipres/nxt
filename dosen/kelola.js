@@ -15,9 +15,9 @@ async function muat() {
   const h = await minta({ aksi: 'kelola' });
   if (!h.ok) { if (h.kode !== 'sesi' && !data) { $('pesan').textContent = h.pesan; tampil('masuk'); } return; }
   data = h; matkul = h.matkul || {}; semester = h.semester || {}; $('lembar').href = h.url;
-  const semua = [...new Set(data.mahasiswa.map((m) => m.kelas))].sort();
+  const semua = urutKelas(data.mahasiswa.map((m) => m.kelas));
   if (!semua.includes(kelas)) kelas = semua[0];
-  $('kelas').replaceChildren(...semua.map((k) => el('option', labelKelas(k), { value: k, selected: k === kelas })));
+  isiPilihanKelas($('kelas'), semua, kelas);
   tampil('isi'); gambar();
 }
 function gambar() {
@@ -100,7 +100,7 @@ function gambarIzin() {
 let orangBaru = [];
 function semesterIni() { const t = new Date(), b = t.getMonth(), y = t.getFullYear() - (b < 7); return (b >= 7 || b < 1 ? 'Ganjil ' : 'Genap ') + y + '/' + (y + 1); } // ganjil Agustus sampai Januari
 function gambarMahasiswa() {
-  const orang = data.mahasiswa.filter((m) => m.kelas === kelas), belum = new Set(data.mahasiswa.filter((m) => !m.pin).map((m) => m.nim)).size;
+  const orang = data.mahasiswa.filter((m) => m.kelas === kelas), belum = orang.filter((m) => !m.pin).length;
   $('daftarMk').replaceChildren(...[...new Set(Object.values(matkul))].map((m) => el('option', undefined, { value: m })));
   $('judulMhs').textContent = orang.length ? labelKelas(kelas) + ', ' + orang.length + ' mahasiswa' : 'Belum ada kelas'; $('semesterMhs').textContent = teksSemester(kelas);
   if (!$('semester').value) $('semester').value = semesterIni();
@@ -124,20 +124,21 @@ $('berkas').onchange = async () => {
 $('formKelas').onsubmit = async (e) => {
   e.preventDefault();
   const b = $('formKelas').querySelector('button'), nama = $('namaKelas').value.trim(), mk = $('namaMk').value.trim();
-  const ada = Object.keys(matkul).find((k) => k.toLowerCase() === nama.toLowerCase()), beda = ada && matkul[ada].toLowerCase() !== mk.toLowerCase();
-  const sama = data.mahasiswa.filter((m) => (beda ? kelasSaja(m.kelas).toLowerCase() === nama.toLowerCase() && matkul[m.kelas]?.toLowerCase() === mk.toLowerCase() : m.kelas.toLowerCase() === nama.toLowerCase()));
-  if (beda && !sama.length && !confirm('Kelas ' + ada + ' sudah terdaftar untuk ' + matkul[ada] + '. Tambahkan ' + mk + ' sebagai mata kuliah kedua? Poin, tim, dan pertemuannya terpisah.')) return;
-  if (sama.length && !confirm('Kelas ' + labelKelas(sama[0].kelas) + ' sudah ada dengan ' + sama.length + ' mahasiswa. Perbarui dari berkas ini? Yang tidak ada di berkas tetap tersimpan.')) return;
+  const sem = $('semester').value.trim(), cocok = (a, x) => !a || a.toLowerCase() === x.toLowerCase();
+  const senama = [...new Set(data.mahasiswa.map((m) => m.kelas))].filter((k) => cocok(kelasSaja(k), nama)), sama = senama.find((k) => cocok(matkul[k], mk) && cocok(semester[k], sem));
+  const ket = (k) => [labelKelas(k), teksSemester(k)].filter(Boolean).join(', ');
+  if (sama && !confirm(ket(sama) + ' sudah ada. Perbarui dari berkas ini? Mahasiswa yang tidak ada di berkas tetap tersimpan.')) return;
+  if (!sama && senama.length && !confirm('Kelas ' + nama + ' sudah dipakai untuk ' + senama.map(ket).join('; ') + '. Tambahkan ' + mk + ', Semester ' + sem + '? Poin, tim, dan pertemuannya terpisah.')) return;
   b.disabled = true; status('Menyimpan...');
-  const h = await minta({ aksi: 'simpanKelas', kelas: nama, matkul: mk, semester: $('semester').value, orang: orangBaru });
+  const h = await minta({ aksi: 'simpanKelas', kelas: nama, matkul: mk, semester: sem, orang: orangBaru });
   b.disabled = false; if (!h.ok) return;
   $('formKelas').reset(); $('hasilBerkas').replaceChildren(); orangBaru = []; b.disabled = true; kelas = h.kelas;
   await muat(); status('Kelas ' + labelKelas(h.kelas) + ' tersimpan, ' + h.baru + ' mahasiswa baru.');
 };
 $('kirimPin').onclick = async () => {
-  if (!confirm($('kirimPin').textContent + '? ' + (data.uji ? 'Mode uji aktif, jadi semua email masuk ke alamatmu sendiri.' : 'Email langsung dikirim ke mahasiswa di semua kelas yang belum punya PIN.'))) return;
+  if (!confirm($('kirimPin').textContent + '? ' + (data.uji ? 'Mode uji aktif, jadi semua email masuk ke alamatmu sendiri.' : 'Email langsung dikirim ke mahasiswa kelas ini yang belum punya PIN.'))) return;
   $('kirimPin').disabled = true; status('Mengirim PIN. Bisa sampai beberapa menit, jangan tutup halaman ini.');
-  const h = await minta({ aksi: 'kirimPin' }); $('kirimPin').disabled = false; if (!h.ok) return;
+  const h = await minta({ aksi: 'kirimPin', kelas }); $('kirimPin').disabled = false; if (!h.ok) return;
   await muat(); status('PIN terkirim: ' + h.terkirim + '.' + (h.sisa ? ' Belum terkirim: ' + h.sisa + ', jatah email hari ini habis. Lanjutkan besok.' : '') + (h.salah.length ? ' Dilewati karena emailnya bukan email kampus: ' + h.salah.join(', ') + '.' : ''), h.sisa || h.salah.length);
 };
 
