@@ -87,6 +87,7 @@ form > .teks { width: 100%; margin-top: 8px; }
 .kaki-depan p { margin: 0; }
 .kaki-depan a { display: inline-block; padding: 10px 0; color: inherit; }
 .kaki-depan a:focus-visible { outline-color: currentColor; }
+@media (max-width: 480px) { .kaki-depan { font-size: clamp(.75rem, 3.7vw, .875rem); gap: 0 12px; } } /* tetap satu baris di HP */
 
 /* Halaman mahasiswa */
 .kepala { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
