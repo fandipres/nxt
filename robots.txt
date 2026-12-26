@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://nxt.fandipres.my.id/sitemap.xml
