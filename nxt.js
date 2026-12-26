@@ -1,5 +1,5 @@
 // Dipakai halaman mahasiswa dan dosen.
-const GAS_URL = 'https://script.google.com/macros/s/AKfycbxrtZ-VLlMY89Da0QUomuC_rOaSwubvmhiWnd8mHhLb7ZQ9yN3VU67A4WgpokJnMspcmQ/exec'; // alamat web app Apps Script, berakhiran /exec
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbzK-0SEGZm7a9eJyRH9S4eme3esswRY6NgyGe_RuQtX4vUsbewFmcc_94bHcCLx1Rbj/exec'; // alamat web app Apps Script, berakhiran /exec
 // Server uji (node dev/server.js) hanya di port 8787; Live Server dan lainnya tetap memakai Google.
 const API = location.port === '8787' ? '/api' : GAS_URL;
 const $ = (id) => document.getElementById(id);
