@@ -72,9 +72,9 @@ function ubahUrutan(fn) {
 $('aturPresentasi').onsubmit = (e) => {
   e.preventDefault();
   const jenis = document.querySelector('[name=penyaji]:checked').value;
-  const isi = jenis === 'tim' ? timTetap(anggota()).map((t) => ({ id: t.nama.toLowerCase(), nama: t.nama, kali: Math.max(...t.anggota.map((m) => m.catatan.presentasi)) })) : anggota().map((m) => ({ id: m.nim, nama: m.nama, kali: m.catatan.presentasi }));
+  const isi = jenis === 'tim' ? timTetap(anggota()).map((t) => ({ id: t.nama.toLowerCase(), nama: t.nama, kali: Math.max(...t.anggota.map((m) => m.catatan.presentasi)), total: t.anggota.reduce((n, m) => n + totalKegiatan(m), 0) / t.anggota.length })) : anggota().map((m) => ({ id: m.nim, nama: m.nama, kali: m.catatan.presentasi, total: totalKegiatan(m) }));
   if (!isi.length) return status(jenis === 'tim' ? 'Belum ada tim di kelas ini. Isi dulu di Kelola > Tim.' : 'Belum ada mahasiswa di kelas ini.', true);
-  status(''); simpanUrutan({ jenis, poin: Number($('poinPresentasi').value), isi: acakUrut(isi).sort((a, b) => a.kali - b.kali) }); // yang jarang presentasi lebih dulu
+  status(''); simpanUrutan({ jenis, poin: Number($('poinPresentasi').value), isi: acakUrut(isi).sort((a, b) => a.kali - b.kali || a.total - b.total) }); // yang jarang presentasi lebih dulu, lalu yang jarang ikut kegiatan apa pun
 };
 $('selesaiPresentasi').onclick = () => {
   const { jenis, poin = 0 } = semuaUrutan()[kelas], ada = penyaji(jenis);

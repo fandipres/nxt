@@ -174,7 +174,7 @@ tbody th small { display: block; color: var(--redup); font-size: .9rem; }
 
 .atur { width: 100%; max-width: 34rem; margin: auto; padding: 32px; }
 .atur h2, .judul { font-size: clamp(2.6rem, 5vw, 4.5rem); }
-.arena { flex: 1; display: grid; grid-template-columns: repeat(var(--kolom), 1fr); }
+.arena { position: relative; flex: 1; display: grid; grid-template-columns: repeat(var(--kolom), 1fr); }
 .sisi { min-width: 0; padding: 24px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 16px; text-align: center; }
 .sisi h2 { max-width: 100%; overflow-wrap: anywhere; font-size: clamp(1.8rem, 3.4vw, 3.4rem); margin: 0; }
 .sisi .angka { font: 800 clamp(5rem, 15vw, 15rem)/.8 var(--papan); font-variant-numeric: tabular-nums; margin: 0; }
@@ -187,12 +187,6 @@ tbody th small { display: block; color: var(--redup); font-size: .9rem; }
 .sisi .anggota button:not(:disabled):hover { box-shadow: inset 0 0 0 2px currentColor; }
 .sisi .anggota [aria-pressed=true] { text-decoration: line-through; text-decoration-thickness: 3px; }
 .duel .sisi .anggota button { font-size: clamp(2.6rem, 6.5vw, 7rem); font-weight: 800; line-height: .95; }
-.enam .angka { font-size: clamp(3.5rem, 6.5vw, 8rem); }
-.enam .sisi { gap: 8px; padding: 12px; }
-.enam .sisi h2 { font-size: clamp(1.6rem, 2.4vw, 3rem); }
-.enam .sisi .deret button { min-height: 48px; }
-.enam .anggota { gap: 0; }
-.enam .sisi .anggota button { min-height: 28px; padding: 0 8px; font-size: clamp(1.05rem, 1.35vw, 1.5rem); }
 .kendali { position: sticky; bottom: 0; z-index: 2; background: var(--malam); color: var(--putih); padding: 10px 20px; }
 .kendali p { margin: 0 auto 0 0; }
 .kendali button { min-height: 52px; background: var(--putih); color: var(--malam); }
@@ -224,11 +218,6 @@ progress.benar::-moz-progress-bar { background: var(--hijau); }
 .capaian b { margin-left: auto; }
 .tautan { margin: 14px 0 0; text-align: center; }
 .tautan a { color: var(--aksen); font-weight: 600; }
-.lencana { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
-.lencana li { display: flex; flex-direction: column; gap: 4px; padding: 12px; border: 2px dashed var(--garis); font-size: .95rem; line-height: 1.3; }
-.lencana b { font: 800 1.3rem/1 var(--papan); }
-.lencana small { margin-top: auto; font-weight: 600; font-size: .9rem; }
-.lencana .dapat { background: var(--langit); color: var(--malam); border: 2px solid var(--langit); }
 .opsi { display: flex; align-items: center; gap: 12px; min-height: 48px; margin: 0; padding: 8px 0; font-weight: 400; border-top: 1px solid var(--garis); cursor: pointer; }
 .opsi input { flex: none; width: 22px; min-height: 22px; margin: 0; accent-color: var(--aksen); }
 .kepala-pertemuan .utama { width: auto; }
@@ -339,3 +328,20 @@ progress.benar::-moz-progress-bar { background: var(--hijau); }
 #pilihMatkul span { height: 100%; background: var(--kartu); font-weight: 600; }
 #pilihMatkul :checked + span { background: var(--aksen); }
 #semesterKelas { font-size: clamp(1.2rem, 1.8vw, 1.8rem); }
+.vs { position: absolute; z-index: 2; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-6deg); margin: 0; padding: .08em .28em .12em; background: var(--merah); color: var(--putih); font: 800 clamp(3rem, 7vw, 7rem)/1 var(--papan); pointer-events: none; animation: vs .35s ease-out; }
+@keyframes vs { from { opacity: 0; transform: translate(-50%, -50%) rotate(-6deg) scale(2.4); } }
+#papan, #ketPapan { margin-top: 0; }
+.kepala-pertemuan .pilihan { min-width: 16rem; }
+.bawah a { position: relative; }
+#tandaLive { position: absolute; top: 6px; left: calc(50% + 10px); width: 12px; height: 12px; border-radius: 50%; background: var(--jingga); }
+.tersembunyi { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.lencana { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr)); gap: 20px 8px; }
+.lencana li { display: grid; justify-items: center; align-content: start; gap: 4px; text-align: center; }
+.lencana b { font: 800 1.15rem/1.1 var(--papan); }
+.lencana small { color: var(--redup); line-height: 1.3; }
+.keping { display: grid; place-items: center; width: 76px; height: 84px; margin-bottom: 4px; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: var(--garis); color: var(--redup); }
+.keping svg { width: 38px; height: 38px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: square; }
+.dapat .keping { background: var(--biru); color: var(--putih); }
+.dua-isian { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.nilai-presentasi { margin: 8px 0 12px; }
+.nilai-dosen { margin-top: 12px; }

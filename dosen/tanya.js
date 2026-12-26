@@ -10,7 +10,7 @@ async function segarkanTanya() {
     const isi = h.tampil || 'Ada pertanyaan?';
     if ($('isiTanya').textContent !== isi) $('isiTanya').textContent = isi;
     $('isiTanya').classList.toggle('panjang', isi.length > 60);
-    $('ketTanya').textContent = h.menunggu + ' pertanyaan menunggu. Kirim tanpa nama dari Beranda di nxt.fandipres.my.id';
+    $('ketTanya').textContent = h.menunggu + ' pertanyaan menunggu. Kirim tanpa nama dari menu Live di nxt.fandipres.my.id';
   }
   jedaTanya = setTimeout(segarkanTanya, 5000);
 }

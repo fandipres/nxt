@@ -37,10 +37,12 @@ async function simpanAbsen() {
 }
 const anggota = () => data.mahasiswa.flatMap((m) => m.kelas.filter((k) => k.nama === kelas).map((k) => ({ nim: m.nim, nama: m.nama, catatan: k })));
 
+// Acak nama, battle, dan presentasi digabung: penentu kalau giliran di satu kegiatan sama banyak. Kuis tidak dihitung karena semua ikut.
+const totalKegiatan = (m) => m.catatan.giliran + m.catatan.battle + m.catatan.presentasi;
 const majuHariIni = (jenis) => data.terpilih.filter((t) => t.kelas === kelas && t.jenis === jenis);
 function undi(calon, jenis, jumlah, seluruh = true, terakhir) {
   const hari = majuHariIni(jenis);
-  return pilihGiliran(calon.map((m) => ({ ...m, giliran: m.catatan[jenis], hari: hari.filter((t) => t.nim === m.nim).length })), jumlah, seluruh, terakhir);
+  return pilihGiliran(calon.map((m) => ({ ...m, giliran: m.catatan[jenis], total: totalKegiatan(m), hari: hari.filter((t) => t.nim === m.nim).length })), jumlah, seluruh, terakhir);
 }
 
 function habis(h) { localStorage.removeItem(KUNCI); $('pesan').textContent = h.pesan; tampil('masuk'); }

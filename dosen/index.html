@@ -23,7 +23,7 @@
     <input id="sandi" type="password" autocomplete="current-password" required>
     <p id="pesan" class="pesan galat" role="status"></p>
     <button class="utama">Masuk</button>
-    <p class="tautan"><a href="kelola.html">Kelola nilai, izin, dan tim</a></p>
+    <p class="tautan"><a href="kelola.html">Halaman kelola</a></p>
   </form>
 </main>
 
@@ -142,6 +142,7 @@
             <label><input type="radio" name="jumlahNama" value="5"><span>5</span></label>
           </div>
         </fieldset>
+        <div class="dua-isian"><div><label for="poinBenar">Poin benar</label><input id="poinBenar" type="number" min="1" max="100" step="1" value="10"></div><div><label for="poinJawab">Poin menjawab</label><input id="poinJawab" type="number" min="1" max="100" step="1" value="5"></div></div>
         <label class="opsi"><input type="checkbox" id="seluruhPertemuan" checked>Dahulukan yang jarang maju di semua pertemuan</label>
         <label class="opsi"><input type="checkbox" id="suara">Suara di acak nama, battle, dan timer</label>
         <p id="infoIzin"></p>
@@ -177,7 +178,7 @@
         <select id="sumberTim"><option value="tetap">Tim tetap</option><option value="acak">Diacak sekarang</option></select>
       </div>
       <fieldset id="barisTetap" hidden>
-        <legend>Tim yang bertanding (2 sampai 6)</legend>
+        <legend>Tim yang ikut (dua tim bertanding, sisanya menunggu giliran)</legend>
         <div id="pilihTim" class="pilih"></div>
         <p id="infoTim" class="redup"></p>
       </fieldset>
@@ -193,13 +194,14 @@
     <div id="kendali" class="kendali deret" hidden>
       <p id="petunjuk"></p>
       <button id="batalBattle" class="tepi">Batalkan</button>
+      <button id="lewati" class="tepi">Lewati, selanjutnya</button>
       <button id="selesai">Selesai</button>
     </div>
     <div id="juara" class="panggung" hidden>
       <p class="sedang">Pemenang</p>
       <p id="namaJuara" class="raksasa"></p>
       <p id="ketJuara" class="sedang"></p>
-      <button id="lagi">Battle lagi</button>
+      <div class="deret"><button id="lanjut">Battle selanjutnya</button><button id="lagi" class="tepi">Ganti pengaturan</button></div>
     </div>
   </section>
 
@@ -239,7 +241,12 @@
   </section>
 
   <section id="urutan" class="layar" hidden>
-    <div class="bungkus"><h2 class="judul">10 besar</h2><div id="papan"></div></div>
+    <div class="bungkus">
+      <div class="kepala-pertemuan"><h2 class="judul">10 besar</h2>
+        <div class="pilihan" role="group" aria-label="Peringkat"><label><input type="radio" name="papan" value="orang" checked><span>Mahasiswa</span></label><label><input type="radio" name="papan" value="tim"><span>Tim</span></label></div></div>
+      <p id="ketPapan" hidden>Rata-rata poin per anggota.</p>
+      <div id="papan"></div>
+    </div>
   </section>
 
   <section id="poin" class="layar" hidden>

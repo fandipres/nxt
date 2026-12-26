@@ -28,7 +28,7 @@ function gambar() {
   if (layar === 'tim') gambarTim();
   if (layar === 'mahasiswa') gambarMahasiswa();
   if (layar === 'aktif') gambarAktif();
-  if (layar === 'penilaian') gambarPenilaian();
+  clearTimeout(jedaNilai); if (layar === 'penilaian') { gambarPenilaian(); segarkanPenilaian(); }
   clearTimeout(jedaTanya); if (layar === 'tanya') { gambarTanya(); segarkanTanya(); }
 }
 const kosong = (teks) => [el('p', teks, { className: 'kartu' })];
@@ -51,11 +51,37 @@ $('unduhAktif').onclick = () => unduhCsv(tabelAktif, 'keaktifan-' + kelas + '.cs
 function gambarPenilaian() {
   const daftar = data.penilaian.filter((p) => p.kelas === kelas);
   $('daftarPenilaian').replaceChildren(...(daftar.length ? daftar.map((p) => {
-    const kotak = el('div', undefined, { className: 'kartu' }); kotak.append(el('h2', p.judul), el('p', tanggal(p.waktu) + ', ' + p.orang + ' penilai' + (p.buka ? ', masih terbuka' : ''), { className: 'redup' }));
-    if (p.orang) for (const r of p.rata) { const x = el('p', r.aspek, { className: 'capaian' }); x.append(el('b', angka(r.nilai) + ' dari 5')); kotak.append(x); }
-    if (p.komentar.length) { const ul = el('ul', undefined, { className: 'baris' }); ul.append(...p.komentar.map((k) => el('li', k))); kotak.append(ul); }
+    const kotak = el('div', undefined, { className: 'kartu' }); kotak.append(el('h2', p.judul), el('p', tanggal(p.waktu) + ', ' + p.orang + ' penilai teman' + (p.buka ? ', masih terbuka' : ''), { className: 'redup' }));
+    if (p.orang || p.dosen) kotak.append(tabelPenilaian(p));
+    kotak.append(el('p', ketGabungan(p, p.cukup)));
+    const form = el('form', undefined, { className: 'nilai-dosen' }), b = el('button', 'Simpan nilai dosen', { className: 'utama' });
+    p.aspek.forEach((a, i) => {
+      const f = el('fieldset'), pilih = el('div', undefined, { className: 'pilihan' }); f.append(el('legend', a), pilih);
+      for (let n = 1; n <= 5; n++) { const l = el('label'); l.append(el('input', undefined, { type: 'radio', name: 'd' + i, value: n, required: true, defaultChecked: p.dosen?.[i].nilai === n }), el('span', n)); pilih.append(l); }
+      form.append(f);
+    });
+    form.append(b);
+    form.onsubmit = async (e) => {
+      e.preventDefault(); const d = new FormData(form); b.disabled = true; status('Menyimpan...');
+      const h = await minta({ aksi: 'nilaiDosen', id: p.id, isi: p.aspek.map((a, i) => Number(d.get('d' + i))) });
+      b.disabled = false; if (!h.ok) return;
+      form.reset(); status('Tersimpan.'); segarkanPenilaian(true);
+    };
+    const buka = el('details', undefined, { open: !p.dosen && p === daftar[0] }); buka.append(el('summary', p.dosen ? 'Ubah nilai dosen' : 'Beri nilai dosen (5 paling baik)'), form); kotak.append(buka);
+    if (p.komentar.length) { const ul = el('ul', undefined, { className: 'baris' }); ul.append(...p.komentar.map((k) => el('li', k))); kotak.append(el('h3', 'Komentar teman'), ul); }
     return kotak;
-  }) : kosong('Belum ada penilaian. Buka dari Aktivitas > Presentasi di halaman kelas.')));
+  }) : kosong('Belum ada penilaian. Tekan Buka penilaian teman di Aktivitas > Presentasi pada halaman dosen.')));
+}
+// Presentasi baru muncul sendiri. Tidak digambar ulang selama ada nilai yang sudah dipilih tetapi belum disimpan.
+let jedaNilai;
+async function segarkanPenilaian(paksa) {
+  clearTimeout(jedaNilai);
+  const h = await kirim({ aksi: 'kelola', token: sessionStorage.getItem(KUNCI) });
+  if (layar !== 'penilaian' || !data) return;
+  if (h.kode === 'sesi') return habis(h);
+  const diisi = [...document.querySelectorAll('.nilai-dosen input')].some((i) => i.checked !== i.defaultChecked);
+  if (h.ok && (paksa || !diisi) && JSON.stringify(h.penilaian) !== JSON.stringify(data.penilaian)) { data.penilaian = h.penilaian; gambarPenilaian(); }
+  clearTimeout(jedaNilai); jedaNilai = setTimeout(segarkanPenilaian, 10000);
 }
 
 // ---- Pertanyaan anonim
@@ -64,8 +90,8 @@ function gambarTanya() {
   const urut = ['Tampil', 'Baru', 'Selesai'], daftar = data.tanya.filter((t) => t.kelas === kelas).sort((a, b) => urut.indexOf(a.status) - urut.indexOf(b.status));
   $('daftarTanya').replaceChildren(...(daftar.length ? daftar.map((t) => {
     const kotak = el('div', undefined, { className: 'kartu' }), tombol = el('div', undefined, { className: 'deret kiri' });
-    kotak.append(el('p', t.isi), el('p', tanggal(t.waktu) + ', ' + ({ Tampil: 'sedang tampil', Baru: 'belum dibahas', Selesai: 'selesai' }[t.status] || t.status), { className: 'redup' }));
-    for (const [teks, s] of [['Tampilkan', 'Tampil'], ['Selesai', 'Selesai']]) if (t.status !== s) tombol.append(el('button', teks, { className: 'garis', onclick: async (e) => {
+    kotak.append(el('p', t.isi), el('p', tanggal(t.waktu) + ', ' + ({ Tampil: 'sedang tampil di proyektor', Baru: 'belum dibahas', Selesai: 'selesai' }[t.status] || t.status), { className: 'redup' }));
+    for (const [teks, s] of [['Tampilkan di proyektor', 'Tampil'], ['Selesai', 'Selesai']]) if (t.status !== s) tombol.append(el('button', teks, { className: 'garis', onclick: async (e) => {
       e.target.disabled = true; const h = await minta({ aksi: 'putusTanya', id: t.id, status: s }); e.target.disabled = false;
       if (h.ok) { data.tanya = h.tanya; gambarTanya(); }
     } }));

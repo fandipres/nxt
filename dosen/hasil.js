@@ -6,8 +6,12 @@ function urutkan(daftar) {
 function gambarUrutan() {
   const urut = urutkan(anggota().map((m) => ({ nama: m.nama, poin: m.catatan.poin })));
   $('tigaBesar').replaceChildren(urut.length ? daftarPeringkat(urut.slice(0, 3)) : el('p', 'Belum ada poin. Siapa yang pertama?', { className: 'sedang' }));
-  $('papan').replaceChildren(urut.length ? daftarPeringkat(urut.slice(0, 10)) : el('p', 'Belum ada yang mendapat poin.', { className: 'sedang' }));
+  // Tim memakai rata-rata per anggota, sama dengan peringkatTim_ di server.
+  const tim = document.querySelector('[name=papan]:checked').value === 'tim', isi = tim ? urutkan(timTetap(anggota()).map((t) => ({ nama: t.nama, poin: Math.round(t.anggota.reduce((n, m) => n + m.catatan.poin, 0) / t.anggota.length * 10) / 10 }))) : urut;
+  $('ketPapan').hidden = !tim;
+  $('papan').replaceChildren(isi.length ? daftarPeringkat(isi.slice(0, 10)) : el('p', tim ? 'Belum ada tim yang mendapat poin.' : 'Belum ada yang mendapat poin.', { className: 'sedang' }));
 }
+document.querySelectorAll('[name=papan]').forEach((r) => { r.onchange = gambarUrutan; });
 
 // ---- Pertemuan: data satu tanggal, diambil saat dipilih
 function gambarPilihan() {

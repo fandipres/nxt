@@ -1,5 +1,11 @@
 // Yang terpilih tetap di panggung sampai semuanya dinilai. sekarang = jumlah yang belum dinilai.
-const TOMBOL = [['Benar +10', 10, 'Menjawab benar'], ['Menjawab +5', 5, 'Menjawab'], ['Lewati', 0, 'Lewat'], ['Tidak hadir']];
+// Poinnya diatur di samping panggung dan diingat di browser ini.
+const isianPoin = (id) => { const n = $(id).valueAsNumber; return Number.isInteger(n) && n >= 1 && n <= 100 ? n : Number($(id).defaultValue); };
+const tombolPoin = () => [['Benar +' + isianPoin('poinBenar'), isianPoin('poinBenar'), 'Menjawab benar'], ['Menjawab +' + isianPoin('poinJawab'), isianPoin('poinJawab'), 'Menjawab'], ['Lewati', 0, 'Lewat'], ['Tidak hadir']];
+for (const id of ['poinBenar', 'poinJawab']) {
+  $(id).value = localStorage.getItem('nxt_' + id) || $(id).defaultValue;
+  $(id).onchange = () => { $(id).value = isianPoin(id); localStorage.setItem('nxt_' + id, $(id).value); };
+}
 let audio;
 function nada(frek, lama, tunda = 0, keras = .08) {
   if (!$('suara').checked) return;
@@ -43,7 +49,7 @@ $('mulai').onclick = async () => {
 };
 function tombolNilai(m) {
   const deret = el('div', undefined, { className: 'deret' });
-  deret.append(...TOMBOL.map(([teks, poin, alasan]) => {
+  deret.append(...tombolPoin().map(([teks, poin, alasan]) => {
     const b = el('button', teks, { type: 'button', className: poin ? '' : 'tepi' });
     b.setAttribute('aria-label', teks + ', ' + m.nama);
     b.onclick = () => {

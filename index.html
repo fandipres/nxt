@@ -70,19 +70,21 @@
     <button id="keluar" class="teks">Keluar</button>
   </header>
   <div id="pilihMatkul" class="pilihan" role="group" aria-label="Mata kuliah" hidden></div>
-  <section id="tab-beranda"><div id="sesi"></div><div id="kabarIzin"></div><div id="poin"></div><button id="cek" class="teks">Cek kuis dan penilaian terbaru</button>
-    <details class="kartu">
-      <summary>Tanya tanpa nama</summary>
-      <form id="formTanya">
-        <p class="redup">Namamu tidak disimpan. Dosen memilih pertanyaan mana yang dibahas di kelas.</p>
-        <label for="tanyaKelas">Mata kuliah</label>
-        <select id="tanyaKelas"></select>
-        <label for="tanyaIsi">Pertanyaan</label>
-        <textarea id="tanyaIsi" maxlength="300" required></textarea>
-        <p id="pesanTanya" class="pesan" role="status"></p>
-        <button class="utama">Kirim pertanyaan</button>
-      </form>
-    </details>
+  <section id="tab-beranda"><a id="kabarLive" class="kartu kabar" href="#live" hidden><span></span><b>Buka</b></a><div id="kabarIzin"></div><div id="poin"></div></section>
+  <section id="tab-live" hidden>
+    <div id="sesi"></div>
+    <div id="live"></div>
+    <form id="formTanya" class="kartu">
+      <h2>Tanya tanpa nama</h2>
+      <p class="redup">Bisa dikirim kapan saja, juga di luar jam kelas. Namamu tidak disimpan. Dosen memilih pertanyaan mana yang dibahas.</p>
+      <label for="tanyaKelas">Mata kuliah</label>
+      <select id="tanyaKelas"></select>
+      <label for="tanyaIsi">Pertanyaan</label>
+      <textarea id="tanyaIsi" maxlength="300" required></textarea>
+      <p id="pesanTanya" class="pesan" role="status"></p>
+      <button class="utama">Kirim pertanyaan</button>
+    </form>
+    <p id="ketLive" class="redup"></p>
   </section>
   <section id="tab-peringkat" hidden></section>
   <section id="tab-nilai" hidden></section>
@@ -111,6 +113,7 @@
   </section>
   <nav class="bawah" aria-label="Menu">
     <a href="#beranda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8M5 9v12h5v-6h4v6h5V9"/></svg>Beranda</a>
+    <a href="#live"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 5 13h6l-1 9 9-12h-6z"/></svg>Live<i id="tandaLive" hidden><span class="tersembunyi">, ada yang menunggu jawabanmu</span></i></a>
     <a href="#peringkat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21v-7h6v7M9 21V4h6v17M15 21V10h6v11M2 21h20"/></svg>Peringkat</a>
     <a href="#nilai"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM9 8h6M9 12h6M9 16h3"/></svg>Nilai</a>
     <a href="#izin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v16H4zM4 10h16M8 2v5M16 2v5M9 15l2 2 4-4"/></svg>Izin</a>
@@ -176,9 +179,10 @@ function gambarNilai() {
   $('tab-nilai').replaceChildren(...[...new Set(bobot.map((b) => b.kelas))].map((k) => bungkusKelas(k, kartuKalkulator(bobot.filter((b) => b.kelas === k), poin.find((p) => p.kelas === k)))));
   if (!bobot.length) $('tab-nilai').append(el('p', 'Kalkulator nilai muncul setelah dosen mengisi bobot asesmennya.', { className: 'kartu' }));
   for (const p of penilaian) {
-    const kartu = el('div', undefined, { className: 'kartu' }); kartu.append(el('h2', 'Penilaian teman: ' + p.judul), el('p', tanggal(p.waktu) + ', ' + namaMatkul(p.kelas) + ', ' + p.orang + ' penilai.', { className: 'redup' }));
-    if (!p.rata) kartu.append(el('p', 'Penilainya terlalu sedikit, jadi rata-ratanya tidak ditampilkan.'));
-    for (const r of p.rata || []) { const x = el('p', r.aspek, { className: 'capaian' }); x.append(el('b', angka(r.nilai) + ' dari 5')); kartu.append(x, el('progress', undefined, { max: 5, value: r.nilai, ariaLabel: r.aspek })); }
+    const kartu = el('div', undefined, { className: 'kartu' }); kartu.append(el('h2', 'Presentasi: ' + p.judul), el('p', tanggal(p.waktu) + ', ' + namaMatkul(p.kelas) + ', ' + p.orang + ' penilai teman.', { className: 'redup' }));
+    if (p.rata || p.dosen) kartu.append(tabelPenilaian(p));
+    if (!p.rata) kartu.append(el('p', 'Penilai temannya terlalu sedikit, jadi rata-ratanya tidak ditampilkan.'));
+    kartu.append(el('p', ketGabungan(p, !!p.rata)));
     $('tab-nilai').append(kartu);
   }
 }
@@ -200,14 +204,27 @@ function kartuPertemuan(p) {
   kartu.append(el('p', 'Kehadiran resmi dilihat di MIKA.', { className: 'redup' }));
   return [kartu];
 }
+// Ikon garis 24x24, menurut nama lencana di Code.gs. Lencana baru tanpa ikon memakai bintang.
+const IKON = {
+  'Langkah pertama': 'M6 22V3M6 4h12l-3 4 3 4H6',
+  'Berani menjawab': 'M4 4h16v12h-8l-5 5v-5H4zM8 8.500h8M8 12h5',
+  'Juara arena': 'M7 3h10v7a5 5 0 0 1-10 0zM7 5H3v2a4 4 0 0 0 4 4M17 5h4v2a4 4 0 0 1-4 4M12 15v4M8 21h8M9 19h6',
+  Pemikir: 'M9 18h6M10 21h4M9 18c0-3-3-4-3-8a6 6 0 0 1 12 0c0 4-3 5-3 8',
+};
+const BINTANG = 'm12 3 2.800 5.800 6.200.900-4.500 4.400 1.100 6.300L12 17.400 6.400 20.400l1.100-6.300L3 9.700l6.200-.900z';
+function ikonLencana(nama) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true'); path.setAttribute('d', IKON[nama] || BINTANG); svg.append(path); return svg;
+}
 function kartuLencana(p) {
   if (!p.lencana) return [];
   const kartu = el('div', undefined, { className: 'kartu' }), ul = el('ul', undefined, { className: 'lencana' });
   for (const l of p.lencana) {
-    const dapat = l.kini >= l.target, li = el('li', undefined, { className: dapat ? 'dapat' : '' });
-    li.append(el('b', l.nama), el('span', l.ket), el('small', dapat ? 'Didapat' : l.kini + ' dari ' + l.target)); ul.append(li);
+    const dapat = l.kini >= l.target, li = el('li', undefined, { className: dapat ? 'dapat' : '' }), keping = el('span', undefined, { className: 'keping' });
+    keping.append(ikonLencana(l.nama));
+    li.append(keping, el('b', l.nama), el('small', dapat ? 'Didapat' : l.ket + ' (' + l.kini + '/' + l.target + ')')); ul.append(li);
   }
-  kartu.append(el('h2', 'Lencana'), ul); return [kartu];
+  kartu.append(el('h2', 'Lencana, ' + p.lencana.filter((l) => l.kini >= l.target).length + ' dari ' + p.lencana.length), ul); return [kartu];
 }
 
 // ---- Kuis dan penilaian presentasi
@@ -217,6 +234,9 @@ function gambarSesi(daftar) {
   const isi = JSON.stringify(daftar || []);
   if (isi === sesiTampil) return; // jawaban yang sedang diketik tidak hilang saat disegarkan
   sesiTampil = isi;
+  const tunggu = (daftar || []).filter((s) => s.buka && !s.sudah);
+  $('tandaLive').hidden = $('kabarLive').hidden = !tunggu.length;
+  $('kabarLive').firstChild.textContent = tunggu.map((s) => (NAMA_SESI[s.jenis] ?? '') + s.judul).join(', ');
   $('sesi').replaceChildren(...(daftar || []).map((s) => {
     const judul = (NAMA_SESI[s.jenis] ?? '') + s.judul;
     if (!s.buka || s.sudah) return el('p', judul + (s.buka ? '. Jawabanmu sudah terkirim.' : '. Benar ' + s.benar + ' dari ' + s.dari + '.'), { className: 'kartu' });
@@ -241,23 +261,48 @@ function gambarSesi(daftar) {
       const h = await kirim({ aksi: 'jawab', token: localStorage.getItem('nxt_token'), id: s.id, jawaban });
       if (h.kode === 'sesi') return muat();
       if (!h.ok) { b.disabled = false; pesan.className = 'pesan galat'; pesan.textContent = h.pesan; return; }
-      pesan.textContent = 'Terkirim.'; segarkanSesi(true);
+      pesan.textContent = 'Terkirim.'; segarkanLive(true);
     };
     return form;
   }));
 }
-let sesiDicek = 0;
-async function segarkanSesi(paksa) {
-  const token = localStorage.getItem('nxt_token');
-  if (!token || $('isi').hidden || (!paksa && Date.now() - sesiDicek < 15000)) return;
-  sesiDicek = Date.now(); $('cek').disabled = !!paksa;
-  const h = await kirim({ aksi: 'aktivitas', token });
-  $('cek').disabled = false;
-  if (h.ok) gambarSesi(h.sesi);
+// ---- Live: pertemuan yang berjalan, kuis, penilaian, dan poin hari ini. Disegarkan sendiri.
+let liveDicek = 0, liveTampil = '[]';
+const jumlahPoin = (daftar) => JSON.stringify((daftar || []).map((l) => l.poin.length));
+function gambarLive(daftar) {
+  liveTampil = JSON.stringify(daftar || []);
+  const jam = (t) => new Date(t).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+  $('live').replaceChildren(...(daftar || []).map((l) => {
+    const p = l.pertemuan, jalan = p && p.mulai && !p.selesai, kartu = el('div', undefined, { className: 'kartu' });
+    kartu.append(el('h2', p ? 'Pertemuan ' + p.ke : 'Belum ada pertemuan hari ini'), el('p', namaMatkul(l.kelas), { className: 'redup' }));
+    kartu.append(el('p', jalan ? 'Sedang berlangsung sejak ' + p.mulai + '. Topik: ' + p.topik + '.' : p ? 'Sudah selesai. Topik: ' + p.topik + '.' : 'Kuis, penilaian, dan poin muncul di sini begitu dosen memulai pertemuan.'));
+    if (l.poin.length) {
+      const ul = el('ul', undefined, { className: 'baris' });
+      for (const r of l.poin) { const li = el('li', jam(r.waktu) + (r.alasan ? ', ' + r.alasan : '')); li.append(el('b', r.poin ? '+' + r.poin : '')); ul.append(li); }
+      kartu.append(el('h3', 'Hari ini kamu mendapat ' + angka(l.poin.reduce((t, r) => t + r.poin, 0)) + ' poin'), ul);
+    } else if (jalan) kartu.append(el('p', 'Belum ada poin hari ini. Siap-siap, namamu bisa terpilih kapan saja.'));
+    return bungkusKelas(l.kelas, kartu);
+  }));
 }
-$('cek').onclick = () => segarkanSesi(true);
-setInterval(() => { if (!document.hidden) segarkanSesi(); }, 45000); // kuis baru muncul sendiri; dibuat jarang karena Apps Script membatasi permintaan bersamaan
-document.addEventListener('visibilitychange', () => { if (!document.hidden) segarkanSesi(); });
+// shortcut: 15 detik saat tab Live dibuka, 45 detik di tab lain. Cukup untuk satu kelas; naikkan kalau beberapa kelas berjalan bersamaan, karena Apps Script membatasi 30 permintaan serentak.
+async function segarkanLive(paksa) {
+  const token = localStorage.getItem('nxt_token'), jeda = location.hash === '#live' ? 14000 : 44000;
+  if (!token || $('isi').hidden || (!paksa && Date.now() - liveDicek < jeda)) return;
+  liveDicek = Date.now();
+  const h = await kirim({ aksi: 'aktivitas', token });
+  if (token !== localStorage.getItem('nxt_token')) return;
+  if (h.kode === 'sesi') return muat();
+  $('ketLive').textContent = h.ok ? 'Halaman ini memperbarui diri sendiri. Terakhir ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + '.' : 'Sedang tidak terhubung. Dicoba lagi otomatis.';
+  if (!h.ok) return;
+  gambarSesi(h.sesi);
+  if (JSON.stringify(h.live || []) === liveTampil) return;
+  const berubah = jumlahPoin(h.live) !== jumlahPoin(JSON.parse(liveTampil)); gambarLive(h.live);
+  if (!berubah) return;
+  const baru = await kirim({ aksi: 'data', token }); // poin, peringkat, dan lencana ikut diperbarui tanpa mengganggu isian
+  if (baru.ok && token === localStorage.getItem('nxt_token')) { pertemuan = baru.pertemuan || []; urutkanPoin(baru.poin); gambarPoin(baru.poin); }
+}
+setInterval(() => { if (!document.hidden) segarkanLive(); }, 2000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) segarkanLive(); });
 
 // Satu mata kuliah tampil sekaligus. Pilihannya hanya muncul kalau mahasiswa mengambil lebih dari satu.
 let kelasAktif, namaPilihan = namaMatkul; // semester ikut ditulis kalau berbeda-beda
@@ -267,6 +312,7 @@ function pilihMatkul(k) {
   for (const d of document.querySelectorAll('[data-kelas]')) d.hidden = d.dataset.kelas !== k;
   $('izinKelas').value = $('tanyaKelas').value = k;
 }
+function urutkanPoin(poin) { const urutan = urutKelas(poin.map((p) => p.kelas)); poin.sort((a, b) => urutan.indexOf(a.kelas) - urutan.indexOf(b.kelas)); return urutan; }
 function gambarPilihMatkul(milik) {
   if (!milik.includes(kelasAktif)) kelasAktif = milik[0];
   const lebih = new Set(milik.map((k) => semester[k])).size > 1; namaPilihan = (k) => namaMatkul(k) + (lebih && semester[k] ? ', ' + semester[k] : '');
@@ -349,12 +395,13 @@ function gambarIzin(daftar) {
   $('riwayatIzin').replaceChildren(el('h2', 'Pengajuanmu'), el('p', emailIzin && 'Kirim email ke ' + emailIzin + ' lewat Outlook kampus, dan lampirkan bukti berupa surat sakit atau surat izin.', { className: 'redup' }), ul);
 }
 function bukaTab() {
-  const nama = ['beranda', 'peringkat', 'nilai', 'izin'].find((n) => '#' + n === location.hash) || 'beranda';
+  const nama = ['beranda', 'live', 'peringkat', 'nilai', 'izin'].find((n) => '#' + n === location.hash) || 'beranda';
   for (const a of document.querySelectorAll('.bawah a')) {
     const ini = a.hash === '#' + nama;
     $('tab-' + a.hash.slice(1)).hidden = !ini;
     if (ini) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   }
+  if (nama === 'live') segarkanLive();
   if (!$('isi').hidden) scrollTo(0, 0); // di halaman depan, #fitur dan #login digulir oleh browser
 }
 addEventListener('hashchange', bukaTab); bukaTab();
@@ -396,13 +443,12 @@ async function muat() {
   $('nama').textContent = h.mahasiswa.nama;
   $('identitas').textContent = 'NIM ' + h.mahasiswa.nim;
   matkul = h.matkul || {}; semester = h.semester || {};
-  const urutan = urutKelas((h.poin || []).map((p) => p.kelas)); if (h.poin) h.poin.sort((a, b) => urutan.indexOf(a.kelas) - urutan.indexOf(b.kelas));
-  gambarPilihMatkul(urutan);
+  gambarPilihMatkul(urutkanPoin(h.poin || []));
   pertemuan = h.pertemuan || [];
   gambarPoin(h.poin || []);
   emailIzin = h.emailIzin || ''; emailSaya = h.mahasiswa.email || '';
   dataNilai = h; gambarNilai();
-  gambarIzin(h.izin); gambarSesi(h.sesi); sesiDicek = Date.now();
+  gambarIzin(h.izin); gambarSesi(h.sesi); gambarLive(h.live); liveDicek = Date.now();
   for (const x of ['izinKelas', 'tanyaKelas']) {
     const milik = (h.poin || []).map((p) => p.kelas), satu = milik.length === 1; // hanya kelasnya sendiri; pilihan baru muncul kalau mata kuliahnya lebih dari satu
     $(x).replaceChildren(...milik.map((k) => el('option', namaPilihan(k), { value: k, selected: k === kelasAktif }))); $(x).hidden = satu;
@@ -435,7 +481,7 @@ $('lupa').addEventListener('click', () => {
 $('keluar').addEventListener('click', () => {
   kirim({ aksi: 'keluar', token: localStorage.getItem('nxt_token') });
   localStorage.removeItem('nxt_token');
-  gambarSesi([]); $('poin').replaceChildren(); $('kabarIzin').replaceChildren(); $('tab-peringkat').replaceChildren(); $('riwayatIzin').replaceChildren(); $('formIzin').reset(); $('formTanya').reset(); $('pesanTanya').textContent = ''; dataNilai = { nilai: [] }; $('pesanIzin').textContent = ''; $('tab-nilai').replaceChildren(); $('nama').textContent = ''; $('identitas').textContent = '';
+  gambarSesi([]); gambarLive([]); $('poin').replaceChildren(); $('kabarIzin').replaceChildren(); $('tab-peringkat').replaceChildren(); $('riwayatIzin').replaceChildren(); $('formIzin').reset(); $('formTanya').reset(); $('pesanTanya').textContent = ''; dataNilai = { nilai: [] }; $('pesanIzin').textContent = ''; $('tab-nilai').replaceChildren(); $('nama').textContent = ''; $('identitas').textContent = '';
   history.replaceState(null, '', location.pathname); tampil('masuk'); scrollTo(0, 0);
 });
 for (const a of document.querySelectorAll('a[href="#login"]')) a.addEventListener('click', () => setTimeout(() => $('nim').focus({ preventScroll: true }))); // setelah browser memindahkan fokus ke #login

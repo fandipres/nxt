@@ -32,6 +32,14 @@ const labelKelas = (k) => (matkul[k] ? kelasSaja(k) + ': ' + matkul[k] : k);
 const teksSemester = (k) => (semester[k] ? 'Semester ' + semester[k].replace(/^semester\s+/i, '') : '');
 const ketKelas = (k) => [matkul[k] && 'Kelas ' + kelasSaja(k), teksSemester(k)].filter(Boolean).join(', ');
 const namaMatkul = (k) => matkul[k] || 'Kelas ' + k; // untuk mahasiswa: mata kuliah dulu, bukan kelas
+// Nilai presentasi: dosen dan teman di kolom terpisah, lalu gabungannya. Dipakai HP penyaji dan Kelola.
+function tabelPenilaian(p) {
+  const aspek = (p.dosen || p.rata || []).map((r) => r.aspek), t = el('table', undefined, { className: 'nilai-presentasi' }), badan = el('tbody'), nilai = (daftar, i) => (daftar ? angka(daftar[i].nilai) : '-');
+  const kepala = el('tr'), atas = el('thead'); kepala.append(...['Skala 1 sampai 5', 'Dosen', 'Teman'].map((x) => el('th', x, { scope: 'col' }))); atas.append(kepala);
+  aspek.forEach((a, i) => { const tr = el('tr'); tr.append(el('th', a, { scope: 'row' }), el('td', nilai(p.dosen, i)), el('td', nilai(p.rata, i))); badan.append(tr); });
+  t.append(atas, badan); return t;
+}
+const ketGabungan = (p, cukup) => (p.gabungan === null ? 'Nilai gabungan muncul setelah dosen menilai.' : 'Nilai gabungan ' + angka(p.gabungan) + ' dari 100, ' + (cukup ? 'dosen ' + p.bobot + '% dan teman ' + (100 - p.bobot) + '%.' : 'dari nilai dosen saja, karena penilai temannya kurang dari 3.'));
 function acakUrut(daftar) {
   const a = [...daftar];
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
