@@ -26,9 +26,24 @@ function gambarPresentasi() {
   gambarPenilaian();
   $('ketAntrean').textContent = absenNya ? absenNya + ' lainnya tidak hadir hari ini, dan muncul lagi saat hadir.' : '';
 }
+// Penilaian teman bisa dimatikan di samping panggung, diingat di browser ini. Kalau mati, presentasinya hanya didaftarkan supaya bisa dinilai dosen di Kelola.
+$('pakaiTeman').checked = localStorage.getItem('nxt_teman') !== 'mati';
+$('pakaiTeman').onchange = () => { localStorage.setItem('nxt_teman', $('pakaiTeman').checked ? 'nyala' : 'mati'); gambarPenilaian(); };
+// x.sesi = Id yang tetap sama kalau dikirim ulang. x.dinilai = sudah terdaftar di server.
+async function daftarkanDosen(x, p) {
+  const milik = kelas, h = await kirim({ aksi: 'mulaiSesi', token: token(), id: x.sesi, kelas, jenis: 'dosen', judul: p.nama, penyaji: p.nim, poin: 0 });
+  if (h.kode === 'sesi') return habis(h);
+  if (!h.ok) return status('Belum bisa dinilai di Kelola. ' + h.pesan, true);
+  tandaiDinilai(milik, x.id); status(p.nama + ' bisa dinilai di Kelola > Presentasi.');
+}
+function tandaiDinilai(milik, id) {
+  const semua = semuaUrutan(), x = semua[milik]?.isi.find((y) => y.id === id); if (!x) return;
+  x.dinilai = true; localStorage.setItem(URUTAN, JSON.stringify(semua)); gambarPresentasi();
+}
+const barisKini = () => { const u = semuaUrutan()[kelas], ada = u && penyaji(u.jenis); return u?.isi.find((y) => !y.selesai && ada.has(y.id)); };
 // ---- Penilaian oleh teman. Di layar hanya jumlah penilai; rata-ratanya dilihat penyaji di HP dan dosen di Kelola.
 let penilaian = null, jedaPenilaian, idPenilaian = crypto.randomUUID();
-const kiniPenyaji = () => { const u = semuaUrutan()[kelas], ada = u && penyaji(u.jenis), x = u?.isi.find((y) => !y.selesai && ada.has(y.id)); return x && ada.get(x.id); };
+const kiniPenyaji = () => { const x = barisKini(); return x && penyaji(semuaUrutan()[kelas].jenis).get(x.id); };
 async function segarkanPenilaian() {
   clearTimeout(jedaPenilaian); penilaian = null; gambarPenilaian();
   if ($('presentasi').hidden || !data || !token()) return;
@@ -45,8 +60,9 @@ async function pantauPenilaian() { // seperti segarkan, tetapi tombolnya tidak b
   gambarPenilaian(); if (penilaian) jedaPenilaian = setTimeout(pantauPenilaian, 8000);
 }
 function gambarPenilaian() {
-  $('nilaiTeman').hidden = !penilaian && !kiniPenyaji();
-  $('nilaiTeman').textContent = penilaian ? 'Tutup penilaian' : 'Buka penilaian teman';
+  const teman = $('pakaiTeman').checked;
+  $('nilaiTeman').hidden = !penilaian && (!kiniPenyaji() || (!teman && !!barisKini().dinilai));
+  $('nilaiTeman').textContent = penilaian ? 'Tutup penilaian' : teman ? 'Buka penilaian teman' : 'Siapkan nilai dosen';
   $('ketPenilaian').textContent = penilaian ? penilaian.judul + ' sedang dinilai di HP, ' + penilaian.masuk + ' sudah menilai.' : '';
 }
 async function tutupPenilaian() {
@@ -59,10 +75,12 @@ $('nilaiTeman').onclick = async () => {
   $('nilaiTeman').disabled = true;
   try {
     if (penilaian) return await tutupPenilaian();
-    const p = kiniPenyaji(), h = await kirim({ aksi: 'mulaiSesi', token: token(), id: idPenilaian, kelas, jenis: 'teman', judul: p.nama, penyaji: p.nim, poin: 0 });
+    const p = kiniPenyaji(), { id } = barisKini(), milik = kelas;
+    if (!$('pakaiTeman').checked) { ubahUrutan((isi, x) => { x.sesi ??= crypto.randomUUID(); }); return await daftarkanDosen(barisKini(), p); }
+    const h = await kirim({ aksi: 'mulaiSesi', token: token(), id: idPenilaian, kelas, jenis: 'teman', judul: p.nama, penyaji: p.nim, poin: 0 });
     if (h.kode === 'sesi') return habis(h);
     if (!h.ok) return status(h.pesan, true);
-    status(''); idPenilaian = crypto.randomUUID(); await segarkanPenilaian();
+    status(''); idPenilaian = crypto.randomUUID(); tandaiDinilai(milik, id); await segarkanPenilaian();
   } finally { $('nilaiTeman').disabled = false; }
 };
 function ubahUrutan(fn) {
@@ -78,14 +96,16 @@ $('aturPresentasi').onsubmit = (e) => {
 };
 $('selesaiPresentasi').onclick = () => {
   const { jenis, poin = 0 } = semuaUrutan()[kelas], ada = penyaji(jenis);
-  let nims;
+  let nims, daftarkan;
   ubahUrutan((isi, kini) => {
     kini.selesai = Math.max(0, ...isi.map((x) => x.selesai || 0)) + 1;
     if (!kini.tercatat) nims = ada.get(kini.id).nim;
     kini.tercatat = true;
+    if (!$('pakaiTeman').checked && !kini.dinilai) { kini.sesi ??= crypto.randomUUID(); daftarkan = [kini, ada.get(kini.id)]; } // supaya tetap bisa dinilai setelah kelas
   });
   if (nims) catat(nims, 'presentasi', poin, 'Presentasi');
   if (penilaian) tutupPenilaian();
+  if (daftarkan) daftarkanDosen(...daftarkan);
 };
 $('tunda').onclick = () => ubahUrutan((isi, kini) => { isi.push(...isi.splice(isi.indexOf(kini), 1)); });
 $('mundur').onclick = () => ubahUrutan((isi) => { const akhir = Math.max(...isi.map((x) => x.selesai || 0)), x = isi.find((y) => y.selesai === akhir); delete x.selesai; isi.unshift(...isi.splice(isi.indexOf(x), 1)); status('Poinnya tetap tercatat. Batalkan lewat Beri poin kalau salah.'); });

@@ -18,7 +18,7 @@ async function bacaXlsx(berkas) {
     const baris = [];
     for (const c of semua(r, 'c')) {
       const huruf = (c.getAttribute('r') || '').replace(/\d/g, ''), jenis = c.getAttribute('t'), nilai = semua(c, 'v')[0]?.textContent ?? '';
-      baris[huruf ? [...huruf].reduce((t, h) => t * 26 + h.charCodeAt(0) - 64, 0) - 1 : baris.length] = jenis === 's' ? bersama[nilai] : jenis === 'inlineStr' ? tulisan(c) : !jenis && nilai ? String(Number(nilai)) : nilai;
+      baris[huruf ? [...huruf].reduce((t, h) => t * 26 + h.charCodeAt(0) - 64, 0) - 1 : baris.length] = jenis === 's' ? bersama[nilai] : jenis === 'inlineStr' ? tulisan(c) : jenis === 'b' ? (nilai === '1' ? 'TRUE' : 'FALSE') : !jenis && nilai ? String(Number(nilai)) : nilai;
     }
     return Array.from(baris, (x) => String(x ?? '').trim());
   })));
@@ -44,4 +44,18 @@ function susunMahasiswa(lembar) {
   }
   return { orang: [], salah: [], kurang };
 }
-if (typeof module !== 'undefined') module.exports = susunMahasiswa;
+
+// Mencari baris judul yang memuat Soal, A, B, dan Kunci. Isian yang salah tetap dibawa (k = -1, n = null), supaya bisa dibetulkan di formulir.
+function susunKuis(lembar) {
+  const pola = { s: /^(soal|pertanyaan)$/i, A: /^((pilihan|opsi) )?a$/i, B: /^((pilihan|opsi) )?b$/i, C: /^((pilihan|opsi) )?c$/i, D: /^((pilihan|opsi) )?d$/i, k: /^(kunci|jawaban)( jawaban| benar)?$/i, n: /^poin$/i };
+  for (const baris of lembar) for (let i = 0; i < baris.length; i++) {
+    const letak = Object.fromEntries(Object.entries(pola).map(([k, p]) => [k, baris[i].findIndex((x) => p.test(x))]));
+    if (['s', 'A', 'B', 'k'].some((k) => letak[k] < 0)) continue;
+    return baris.slice(i + 1).map((r) => {
+      const isi = (k) => r[letak[k]] || '', kunci = isi('k').toUpperCase();
+      return { s: isi('s'), p: ['A', 'B', 'C', 'D'].map(isi), k: /^[A-D]$/.test(kunci) ? 'ABCD'.indexOf(kunci) : -1, n: letak.n < 0 ? 5 : /^\d+$/.test(isi('n')) ? Number(isi('n')) : null };
+    }).filter((q) => q.s || q.p.some(Boolean));
+  }
+  return null;
+}
+if (typeof module !== 'undefined') module.exports = Object.assign(susunMahasiswa, { susunKuis });

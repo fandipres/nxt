@@ -18,11 +18,11 @@ function gambarSesi(daftarKuis) {
   if (form) {
     $('judulSesi').textContent = JUDUL_SESI[jenisSesi];
     $('pilihKuis').replaceChildren(...daftarKuis.map((k) => el('option', k)));
-    $('infoKuis').textContent = daftarKuis.length ? 'Soalnya diisi di sheet KUIS.' : 'Belum ada kuis. Isi dulu sheet KUIS, lalu buka lagi layar ini.';
+    $('infoKuis').textContent = daftarKuis.length ? 'Soalnya dibuat di Kelola > Kuis.' : 'Belum ada kuis. Buat dulu di Kelola > Kuis, lalu buka lagi layar ini.';
     return;
   }
   if (s.buka) {
-    $('ketSesi').textContent = JUDUL_SESI[s.jenis] + ' terbuka, jawab di nxt.fandipres.my.id';
+    $('ketSesi').textContent = JUDUL_SESI[s.jenis] + ' terbuka. Pindai, atau buka nxt.fandipres.my.id';
     $('namaSesi').textContent = s.judul;
     $('masukSesi').textContent = s.masuk + ' dari ' + anggota().length + ' sudah menjawab';
     $('tutupSesi').textContent = s.jenis === 'teman' ? 'Tutup penilaian' : 'Tutup dan bagikan poin';

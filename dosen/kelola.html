@@ -35,6 +35,7 @@
     <a data-menu href="#/tim">Tim</a>
     <a data-menu href="#/izin">Izin</a>
     <a data-menu href="#/aktif">Keaktifan</a>
+    <a data-menu href="#/kuis">Kuis</a>
     <a data-menu href="#/penilaian">Presentasi</a>
     <a data-menu href="#/tanya">Tanya</a>
     <a data-menu href="#/rekap">Rekap</a>
@@ -64,7 +65,21 @@
       <p id="ketAktif" class="redup"></p>
       <div id="tabelAktif" class="gulir"></div>
     </section>
-    <section id="penilaian" hidden><h2 class="judul">Penilaian presentasi</h2><p class="redup">Nilai dosen dan teman dihitung terpisah. Penyaji melihat keduanya setelah penilaian ditutup, tanpa komentar teman.</p><div id="daftarPenilaian"></div></section>
+    <section id="kuis" hidden>
+      <h2 class="judul">Kuis</h2>
+      <div class="dua">
+        <form id="formKuis" class="kartu">
+          <h2 id="judulKuis"></h2>
+          <label for="namaKuis">Nama kuis</label><input id="namaKuis" maxlength="80" required autocomplete="off" placeholder="Kuis 1: Percabangan">
+          <label for="berkasKuis">Ambil soal dari Excel (.xlsx), boleh dilewati</label><input id="berkasKuis" type="file" accept=".xlsx" aria-describedby="ketKuis">
+          <p id="ketKuis" class="redup">Judul kolomnya Soal, A, B, C, D, Kunci, dan Poin. Kolom C, D, dan Poin boleh tidak ada.</p>
+          <div id="soalKuis"></div>
+          <div class="deret kiri"><button type="button" id="tambahSoal" class="garis">Tambah soal</button><button class="utama">Simpan kuis</button><button type="button" id="batalKuis" class="teks">Kosongkan formulir</button></div>
+        </form>
+        <div id="daftarKuis"></div>
+      </div>
+    </section>
+    <section id="penilaian" hidden><h2 class="judul">Penilaian presentasi</h2><p class="redup">Nilai dosen dan teman dihitung terpisah. Penyaji melihat hasilnya setelah penilaian ditutup, tanpa komentar teman. Penilaian teman bisa dimatikan di Aktivitas > Presentasi.</p><div id="daftarPenilaian"></div></section>
     <section id="tanya" hidden><h2 class="judul">Tanya</h2><p class="redup">Tanpa nama pengirim. Tidak ada yang tampil di kelas sebelum kamu pilih. <b>Tampilkan di proyektor</b> memunculkan pertanyaannya di layar Aktivitas > Tanya, untuk dibahas bersama.</p><div id="daftarTanya"></div></section>
     <section id="tim" hidden>
       <h2 class="judul">Tim</h2>

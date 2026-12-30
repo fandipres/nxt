@@ -346,3 +346,21 @@ progress.benar::-moz-progress-bar { background: var(--hijau); }
 .dua-isian { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .nilai-presentasi { margin: 8px 0 12px; }
 .nilai-dosen { margin-top: 12px; }
+.soal { padding: 16px 0 0; border-top: 2px solid var(--garis); }
+.soal legend { float: left; width: 100%; font: 800 1.5rem/1.1 var(--papan); }
+.soal legend + * { clear: both; }
+.jawaban { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.jawaban input { margin: 0; }
+.jawaban label { margin: 0; }
+.jawaban [type=radio] { flex: none; width: 24px; min-height: 24px; accent-color: var(--aksen); }
+.jawaban [type=number] { width: 6rem; }
+.jawaban .teks { margin-left: auto; }
+.sesi legend, #daftarHasil h2 { white-space: pre-wrap; }
+.qr { width: clamp(9rem, 28vh, 22rem); height: auto; }
+#sesiBuka { gap: 20px; }
+.kode { margin: auto; padding: 24px; border: 0; text-align: center; background: #fff; color: #171e4d; }
+.kode::backdrop { background: rgb(0 0 0 / .7); }
+.kode h2, .kode p { margin: 0; font: 800 clamp(1.8rem, 4vh, 3rem)/1.1 var(--papan); }
+.kode img { display: block; width: min(60vh, 80vw); height: auto; margin: 0 auto; }
+.kode button { margin-top: 16px; background: #171e4d; color: #fff; }
+kbd { padding: 1px 7px; border: 1px solid currentColor; font: 600 .95em Barlow, sans-serif; }

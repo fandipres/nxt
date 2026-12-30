@@ -137,7 +137,12 @@ async function kirimAntrean() {
   if (!mengacak) muat();
 }
 
-$('penuh').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen());
+$('penuh').onclick = (e) => {
+  if (e.detail) $('penuh').blur(); // diklik dengan mouse: Spasi berikutnya untuk mengacak, bukan menutup layar penuh
+  if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen();
+};
+$('tombolKode').onclick = () => $('kode').showModal();
+$('kode').onclick = () => $('kode').close(); // klik di mana saja menutup
 document.onfullscreenchange = () => { $('penuh').textContent = document.fullscreenElement ? 'Keluar layar penuh' : 'Layar penuh'; };
 $('kelas').onchange = () => { kelas = $('kelas').value; terakhir = null; $('daftar').replaceChildren(); bersihPanggung('Siapa berikutnya?'); gambar(); if (!berjalan()) bukaLayar(); if (!$('pertemuan').hidden) bukaPertemuan(); if (!$('sesi').hidden) bukaSesi(jenisSesi); segarkanPenilaian(); segarkanTanya(); };
 // ---- Navigasi. Fitur kelas baru cukup ditambah ke AKTIVITAS dan diberi kartu di layar Aktivitas.

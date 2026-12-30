@@ -50,6 +50,7 @@
     <a data-menu href="#/urutan">Hasil</a>
     <a id="kembali" href="#/aktivitas" hidden>Kembali ke Aktivitas</a>
     <button id="tombolTimer" class="jauh" aria-expanded="false" aria-controls="timer">Timer</button>
+    <button id="tombolKode" aria-haspopup="dialog">QR</button>
     <button id="penuh">Layar penuh</button>
     <button id="keluar">Keluar</button>
   </div>
@@ -64,6 +65,13 @@
     <form id="menitTimer"><label for="isiMenit">Menit lain</label><input id="isiMenit" type="number" min="1" max="180" step="1" value="15" required><button>Mulai</button></form>
     <div class="deret"><button id="jedaTimer" hidden>Jeda</button><button id="hapusTimer" hidden>Hentikan</button><button id="tutupTimer">Kecilkan</button></div>
   </div>
+
+  <dialog id="kode" class="kode" aria-labelledby="judulKode">
+    <h2 id="judulKode">Pindai untuk masuk</h2>
+    <img src="qr-live.svg" alt="Kode QR ke halaman Live mahasiswa" width="37" height="37">
+    <p>nxt.fandipres.my.id</p>
+    <button>Tutup</button>
+  </dialog>
 
   <section id="beranda" class="layar">
     <div class="arena miring pembuka" style="--kolom:2">
@@ -125,6 +133,7 @@
       <button class="utama">Buka untuk mahasiswa</button>
     </form>
     <div id="sesiBuka" class="panggung biru" hidden>
+      <img class="qr" src="qr-live.svg" alt="Kode QR untuk membuka kuis di HP" width="37" height="37">
       <p id="ketSesi" class="sedang"></p>
       <p id="namaSesi" class="raksasa sesi-judul"></p>
       <p id="masukSesi" class="sedang" role="status"></p>
@@ -158,6 +167,7 @@
         <div class="dua-isian"><div><label for="poinBenar">Poin benar</label><input id="poinBenar" type="number" min="1" max="100" step="1" value="10"></div><div><label for="poinJawab">Poin menjawab</label><input id="poinJawab" type="number" min="1" max="100" step="1" value="5"></div></div>
         <label class="opsi"><input type="checkbox" id="seluruhPertemuan" checked>Dahulukan yang jarang maju di semua pertemuan</label>
         <label class="opsi"><input type="checkbox" id="suara">Suara di acak nama, battle, dan timer</label>
+        <p class="redup">Pintasan: <kbd>Spasi</kbd> acak, <kbd>1</kbd> benar, <kbd>2</kbd> menjawab, <kbd>3</kbd> lewati, <kbd>4</kbd> tidak hadir.</p>
         <p id="infoIzin"></p>
         <button id="hadirkan" class="teks" hidden></button>
         <h2>Sudah maju hari ini</h2>
@@ -246,6 +256,7 @@
         <p id="ketPenilaian" role="status"></p>
       </div>
       <div class="antrean">
+        <label class="opsi"><input type="checkbox" id="pakaiTeman">Penilaian oleh teman</label>
         <ol id="daftarPresentasi"></ol>
         <p id="ketAntrean" class="redup"></p>
         <div class="deret"><button id="mundur" class="teks">Kembali satu</button><button id="ulangPresentasi" class="teks">Buat urutan baru</button></div>

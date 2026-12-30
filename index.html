@@ -188,9 +188,9 @@ function gambarNilai() {
   $('tab-nilai').replaceChildren(...[...new Set(bobot.map((b) => b.kelas))].map((k) => bungkusKelas(k, kartuKalkulator(bobot.filter((b) => b.kelas === k), poin.find((p) => p.kelas === k)))));
   if (!bobot.length) $('tab-nilai').append(el('p', 'Kalkulator nilai muncul setelah dosen mengisi bobot asesmennya.', { className: 'kartu' }));
   for (const p of penilaian) {
-    const kartu = el('div', undefined, { className: 'kartu' }); kartu.append(el('h2', 'Presentasi: ' + p.judul), el('p', tanggal(p.waktu) + ', ' + namaMatkul(p.kelas) + ', ' + p.orang + ' penilai teman.', { className: 'redup' }));
+    const kartu = el('div', undefined, { className: 'kartu' }); kartu.append(el('h2', 'Presentasi: ' + p.judul), el('p', tanggal(p.waktu) + ', ' + namaMatkul(p.kelas) + (p.teman === false ? '.' : ', ' + p.orang + ' penilai teman.'), { className: 'redup' }));
     if (p.rata || p.dosen) kartu.append(tabelPenilaian(p));
-    if (!p.rata) kartu.append(el('p', 'Penilai temannya terlalu sedikit, jadi rata-ratanya tidak ditampilkan.'));
+    if (!p.rata && p.teman !== false) kartu.append(el('p', 'Penilai temannya terlalu sedikit, jadi rata-ratanya tidak ditampilkan.'));
     kartu.append(el('p', ketGabungan(p, !!p.rata)));
     $('tab-nilai').append(kartu);
   }
@@ -441,7 +441,7 @@ $('formTanya').onsubmit = async (e) => {
 };
 async function muat() {
   const token = localStorage.getItem('nxt_token');
-  if (!token) { tampil('masuk'); if (location.hash === '#login') $('login').scrollIntoView({ behavior: 'instant' }); return; }
+  if (!token) { tampil('masuk'); if (['#login', '#live'].includes(location.hash)) $('login').scrollIntoView({ behavior: 'instant' }); return; }
   tampil('memuat');
   const h = await kirim({ aksi: 'data', token });
   if (!h.ok) {

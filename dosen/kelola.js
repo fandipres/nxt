@@ -1,5 +1,5 @@
 // Halaman Kelola. Sesinya di sessionStorage, jadi hilang saat tab ditutup, dan berbeda dari sesi halaman kelas.
-const KUNCI = 'nxt_token_kelola', MENU = ['mahasiswa', 'tim', 'izin', 'aktif', 'penilaian', 'tanya', 'rekap'];
+const KUNCI = 'nxt_token_kelola', MENU = ['mahasiswa', 'tim', 'izin', 'aktif', 'kuis', 'penilaian', 'tanya', 'rekap'];
 let data, kelas, layar = 'izin', tabel = null;
 const tampil = (id) => { for (const s of ['masuk', 'isi', 'memuat']) $(s).hidden = s !== id; };
 const status = (t, galat) => { $('status').textContent = t; $('status').className = galat ? 'galat' : ''; if (t === 'Tersimpan.') setTimeout(() => { if ($('status').textContent === t) $('status').textContent = ''; }, 3000); };
@@ -28,6 +28,7 @@ function gambar() {
   if (layar === 'tim') gambarTim();
   if (layar === 'mahasiswa') gambarMahasiswa();
   if (layar === 'aktif') gambarAktif();
+  if (layar === 'kuis') gambarKuis();
   clearTimeout(jedaNilai); if (layar === 'penilaian') { gambarPenilaian(); segarkanPenilaian(); }
   clearTimeout(jedaTanya); if (layar === 'tanya') { gambarTanya(); segarkanTanya(); }
 }
@@ -51,7 +52,7 @@ $('unduhAktif').onclick = () => unduhCsv(tabelAktif, 'keaktifan-' + kelas + '.cs
 function gambarPenilaian() {
   const daftar = data.penilaian.filter((p) => p.kelas === kelas);
   $('daftarPenilaian').replaceChildren(...(daftar.length ? daftar.map((p) => {
-    const kotak = el('div', undefined, { className: 'kartu' }); kotak.append(el('h2', p.judul), el('p', tanggal(p.waktu) + ', ' + p.orang + ' penilai teman' + (p.buka ? ', masih terbuka' : ''), { className: 'redup' }));
+    const kotak = el('div', undefined, { className: 'kartu' }); kotak.append(el('h2', p.judul), el('p', tanggal(p.waktu) + (p.teman === false ? ', tanpa penilaian teman' : ', ' + p.orang + ' penilai teman') + (p.buka ? ', masih terbuka' : ''), { className: 'redup' }));
     if (p.orang || p.dosen) kotak.append(tabelPenilaian(p));
     kotak.append(el('p', ketGabungan(p, p.cukup)));
     const form = el('form', undefined, { className: 'nilai-dosen' }), b = el('button', 'Simpan nilai dosen', { className: 'utama' });
@@ -70,7 +71,7 @@ function gambarPenilaian() {
     const buka = el('details', undefined, { open: !p.dosen && p === daftar[0] }); buka.append(el('summary', p.dosen ? 'Ubah nilai dosen' : 'Beri nilai dosen (5 paling baik)'), form); kotak.append(buka);
     if (p.komentar.length) { const ul = el('ul', undefined, { className: 'baris' }); ul.append(...p.komentar.map((k) => el('li', k))); kotak.append(el('h3', 'Komentar teman'), ul); }
     return kotak;
-  }) : kosong('Belum ada penilaian. Tekan Buka penilaian teman di Aktivitas > Presentasi pada halaman dosen.')));
+  }) : kosong('Belum ada penilaian. Buka dulu dari Aktivitas > Presentasi pada halaman dosen.')));
 }
 // Presentasi baru muncul sendiri. Tidak digambar ulang selama ada nilai yang sudah dipilih tetapi belum disimpan.
 let jedaNilai;
@@ -83,6 +84,71 @@ async function segarkanPenilaian(paksa) {
   if (h.ok && (paksa || !diisi) && JSON.stringify(h.penilaian) !== JSON.stringify(data.penilaian)) { data.penilaian = h.penilaian; gambarPenilaian(); }
   clearTimeout(jedaNilai); jedaNilai = setTimeout(segarkanPenilaian, 10000);
 }
+
+// ---- Bank soal kuis. Berlaku untuk semua kelas. Kuis yang sudah dijalankan punya salinan soal sendiri, jadi mengubahnya di sini aman.
+let kuisAsal = '', kuisBerubah = false, nomorSoal = 0;
+const formSoal = () => [...$('soalKuis').children];
+function kartuSoal(q = { s: '', p: [], k: -1, n: 5 }) {
+  const f = el('fieldset', undefined, { className: 'soal' }), id = 'soal' + ++nomorSoal, hapus = el('button', 'Hapus soal', { type: 'button', className: 'teks' });
+  f.append(el('legend'), el('label', 'Pertanyaan', { htmlFor: id }), el('textarea', undefined, { id, value: q.s, required: true, maxLength: 500 }), el('p', 'Tandai jawaban yang benar. C dan D boleh kosong.', { className: 'redup' }));
+  [...'ABCD'].forEach((h, i) => {
+    const baris = el('div', undefined, { className: 'jawaban' });
+    baris.append(el('input', undefined, { type: 'radio', name: id, value: i, required: true, checked: q.k === i, ariaLabel: h + ' jawaban yang benar' }), el('b', h), el('input', undefined, { type: 'text', value: q.p[i] || '', required: i < 2, maxLength: 200, autocomplete: 'off', ariaLabel: 'Pilihan ' + h }));
+    f.append(baris);
+  });
+  const bawah = el('div', undefined, { className: 'jawaban' });
+  bawah.append(el('label', 'Poin', { htmlFor: id + 'n' }), el('input', undefined, { id: id + 'n', type: 'number', min: 0, max: 100, step: 1, value: q.n ?? '', required: true }), hapus);
+  hapus.onclick = () => { f.remove(); kuisBerubah = true; nomoriSoal(); };
+  f.append(bawah); return f;
+}
+function nomoriSoal() {
+  if (!formSoal().length) $('soalKuis').append(kartuSoal());
+  formSoal().forEach((f, i) => { f.querySelector('legend').textContent = 'Soal ' + (i + 1); });
+  $('tambahSoal').disabled = formSoal().length >= (data?.maksSoal || 30);
+}
+function bacaSoal(f) { return { s: f.querySelector('textarea').value, p: [...f.querySelectorAll('[type=text]')].map((x) => x.value), k: Number(f.querySelector('[type=radio]:checked')?.value ?? -1), n: f.querySelector('[type=number]').valueAsNumber }; }
+function isiFormKuis(k) {
+  kuisAsal = k?.nama || ''; kuisBerubah = false; $('formKuis').reset();
+  $('judulKuis').textContent = k ? 'Ubah kuis' : 'Buat kuis'; $('namaKuis').value = kuisAsal; $('batalKuis').textContent = k ? 'Batal mengubah' : 'Kosongkan formulir';
+  $('soalKuis').replaceChildren(...(k ? k.soal.map(kartuSoal) : [])); nomoriSoal();
+}
+const relaKuis = () => !kuisBerubah || confirm('Isi formulir kuis belum disimpan. Buang perubahannya?');
+function gambarKuis() {
+  if (!formSoal().length) isiFormKuis();
+  $('daftarKuis').replaceChildren(...(data.kuis?.length ? data.kuis.map((k) => {
+    const kotak = el('div', undefined, { className: 'kartu' }), tombol = el('div', undefined, { className: 'deret kiri' });
+    tombol.append(el('button', 'Ubah', { className: 'garis', ariaLabel: 'Ubah ' + k.nama, onclick: () => { if (!relaKuis()) return; isiFormKuis(k); $('formKuis').scrollIntoView(); $('namaKuis').focus({ preventScroll: true }); } }),
+      el('button', 'Hapus', { className: 'garis', ariaLabel: 'Hapus ' + k.nama, onclick: async (e) => {
+        if (!confirm('Hapus ' + k.nama + ' dan ' + k.soal.length + ' soalnya? Poin dari kuis yang sudah dijalankan tetap ada.')) return;
+        e.target.disabled = true; const h = await minta({ aksi: 'hapusKuis', nama: k.nama }); e.target.disabled = false; if (!h.ok) return;
+        data.kuis = h.kuis; if (kuisAsal === k.nama) { kuisAsal = ''; kuisBerubah = true; $('judulKuis').textContent = 'Buat kuis'; } gambarKuis(); status('Kuis dihapus.');
+      } }));
+    kotak.append(el('h2', k.nama), el('p', k.soal.length + ' soal, paling banyak ' + Math.min(100, k.soal.reduce((t, q) => t + (q.n || 0), 0)) + ' poin', { className: 'redup' }), tombol); return kotak;
+  }) : kosong('Belum ada kuis.')));
+}
+$('tambahSoal').onclick = () => { const n = formSoal().at(-1)?.querySelector('[type=number]').valueAsNumber, f = kartuSoal({ s: '', p: [], k: -1, n: n >= 0 ? n : 5 }); $('soalKuis').append(f); kuisBerubah = true; nomoriSoal(); f.querySelector('textarea').focus(); };
+$('batalKuis').onclick = () => { if (relaKuis()) { isiFormKuis(); status(''); } };
+$('formKuis').oninput = () => { kuisBerubah = true; };
+$('berkasKuis').onchange = async () => {
+  const f = $('berkasKuis').files[0]; if (!f) return;
+  $('berkasKuis').value = ''; // berkas yang sama bisa dipilih lagi setelah dibetulkan
+  let soal; try { soal = susunKuis(await bacaXlsx(f)); } catch { return status('Berkas ini tidak bisa dibaca. Simpan dari Excel sebagai .xlsx, tanpa kata sandi.', true); }
+  if (!soal?.length) return status(soal ? 'Tidak ada soal di bawah baris judulnya.' : 'Kolom Soal, A, B, dan Kunci tidak ditemukan. Judul kolomnya harus sebaris.', true);
+  const terisi = formSoal().filter((x) => { const q = bacaSoal(x); return q.s.trim() || q.p.some((y) => y.trim()); }), maks = data.maksSoal || 30;
+  if (terisi.length + soal.length > maks) return status('Jumlahnya menjadi ' + (terisi.length + soal.length) + ' soal. Paling banyak ' + maks + ' per kuis.', true);
+  $('soalKuis').replaceChildren(...terisi, ...soal.map(kartuSoal)); kuisBerubah = true; nomoriSoal();
+  if (!$('namaKuis').value) $('namaKuis').value = f.name.replace(/\.xlsx$/i, '').slice(0, 80);
+  const kurang = soal.filter((q) => q.k < 0 || !q.p[q.k] || q.n === null || !q.s || !q.p[0] || !q.p[1]).length;
+  status(soal.length + ' soal diambil. ' + (kurang ? kurang + ' soal perlu dilengkapi sebelum disimpan.' : 'Periksa dulu, lalu simpan.'), !!kurang);
+};
+$('formKuis').onsubmit = async (e) => {
+  e.preventDefault();
+  const b = $('formKuis').querySelector('.utama'); b.disabled = true; status('Menyimpan...');
+  const h = await minta({ aksi: 'simpanKuis', asal: kuisAsal, nama: $('namaKuis').value, soal: formSoal().map(bacaSoal) });
+  b.disabled = false; if (!h.ok) return;
+  data.kuis = h.kuis; isiFormKuis(); gambarKuis(); status('Tersimpan.');
+};
+addEventListener('beforeunload', (e) => { if (kuisBerubah) e.preventDefault(); });
 
 // ---- Pertanyaan anonim
 let jedaTanya;
@@ -252,6 +318,8 @@ $('form').onsubmit = async (e) => {
   if (h.ok) { sessionStorage.setItem(KUNCI, h.token); muat(); }
 };
 $('keluar').onclick = () => {
+  if (!relaKuis()) return;
+  isiFormKuis(); $('daftarKuis').replaceChildren();
   kirim({ aksi: 'keluar', token: sessionStorage.getItem(KUNCI) }); sessionStorage.removeItem(KUNCI);
   data = null; tabel = null; clearTimeout(jedaTanya); for (const x of ['tabelAktif', 'daftarPenilaian', 'daftarTanya']) $(x).replaceChildren(); $('tabelRekap').replaceChildren(); for (const x of ['daftarIzin', 'tabelMhs', 'hasilBerkas', 'pilihan', 'semuaTim']) $(x).replaceChildren(); $('formKelas').reset(); orangBaru = []; terpilih.clear(); $('unduh').hidden = true; tampil('masuk');
 };

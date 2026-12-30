@@ -61,6 +61,12 @@ function tombolNilai(m) {
   }));
   return deret;
 }
+// Pintasan: Spasi mengacak, 1 sampai 4 menekan tombol nilai untuk nama pertama yang belum dinilai.
+addEventListener('keydown', (e) => {
+  if (!data || $('isi').hidden || $('acak').hidden || $('kode').open || mengacak || e.repeat || e.ctrlKey || e.altKey || e.metaKey || e.target.closest('input:not([type=radio], [type=checkbox]), select, textarea')) return;
+  const tombol = e.key === ' ' ? !e.target.closest('button, a, input, summary') && !$('mulai').hidden && $('mulai') : /^[1-4]$/.test(e.key) && $('terpilih').querySelectorAll('.deret button')[e.key - 1];
+  if (tombol) { e.preventDefault(); tombol.click(); }
+});
 // Tanpa jumlah giliran per orang, karena tampil di proyektor.
 function gambarTerpilih() {
   const semua = anggota(), hari = majuHariIni('giliran'), sudah = new Set(hari.map((t) => t.nim)), belum = semua.filter((m) => !m.catatan.giliran);
